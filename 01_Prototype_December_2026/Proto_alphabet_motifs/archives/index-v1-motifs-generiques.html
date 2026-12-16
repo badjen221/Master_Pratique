@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alphabet de motifs — prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0b0b;
+    --panel: #141414;
+    --line: #2a2a2a;
+    --text: #f2f2f2;
+    --muted: #8a8a8a;
+    --accent: #F2C200;
+    --cell: min(calc((100vh - 190px) / 7), calc((100vw - 300px) / 5), 96px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "side head" "side main" "side foot";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Colonne des modules ---------- */
+  aside {
+    grid-area: side;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    padding: 24px 20px;
+    overflow-y: auto;
+  }
+  .label {
+    font-size: 11px; font-weight: 600; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--muted); margin: 0 0 16px;
+  }
+  .modules { display: flex; flex-direction: column; gap: 14px; }
+  .module {
+    display: flex; align-items: center; gap: 12px;
+    background: none; border: 0; padding: 6px; border-radius: 6px;
+    color: var(--text); font: inherit; font-size: 13px; cursor: pointer; text-align: left;
+  }
+  .module .thumb {
+    width: 64px; height: 64px; flex: none;
+    outline: 1px solid var(--line); outline-offset: 3px;
+    transition: outline-color .15s;
+  }
+  .module .thumb svg { display: block; width: 100%; height: 100%; }
+  .module .key { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .module:hover .thumb { outline-color: #555; }
+  .module.active .thumb { outline: 2px solid var(--accent); }
+  .module.active .name { color: var(--accent); }
+
+  /* ---------- En-tête ---------- */
+  header {
+    grid-area: head;
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    padding: 20px 32px;
+  }
+  h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  h1 span { color: var(--accent); }
+  .actions { display: flex; align-items: center; gap: 10px; }
+  button.btn {
+    font: inherit; font-size: 13px; font-weight: 500;
+    padding: 9px 16px; border-radius: 999px; cursor: pointer;
+    background: transparent; color: var(--text); border: 1px solid #3a3a3a;
+    transition: border-color .15s, background .15s, color .15s;
+  }
+  button.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.btn:disabled { opacity: .3; cursor: default; border-color: #3a3a3a; color: var(--text); }
+  button.btn.primary { background: var(--accent); color: #111; border-color: var(--accent); }
+  button.btn.primary:hover { background: #ffd633; color: #111; }
+  .check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; }
+  .check input { accent-color: var(--accent); }
+
+  /* ---------- Grille ---------- */
+  main { grid-area: main; display: grid; place-items: center; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(5, var(--cell));
+    grid-template-rows: repeat(7, var(--cell));
+    border: 1px solid var(--line);
+  }
+  .cell {
+    position: relative; cursor: pointer;
+    box-shadow: inset 0 0 0 .5px var(--line);
+  }
+  .cell .tile {
+    position: absolute; inset: 0;
+    transition: transform .22s cubic-bezier(.3,.7,.3,1);
+  }
+  .cell .tile svg { display: block; width: 100%; height: 100%; }
+  .cell:hover::after {
+    content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    outline: 2px solid var(--accent); outline-offset: -2px;
+  }
+  .cell.pop .tile { animation: pop .18s ease-out; }
+  @keyframes pop { from { opacity: 0; scale: .85; } to { opacity: 1; scale: 1; } }
+
+  footer {
+    grid-area: foot; text-align: center;
+    padding: 14px 32px 22px; font-size: 12px; color: var(--muted);
+  }
+  footer b { color: var(--text); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<aside>
+  <p class="label">Modules</p>
+  <div class="modules" id="modules"></div>
+</aside>
+
+<header>
+  <h1>Alphabet de motifs <span>●</span></h1>
+  <div class="actions">
+    <button class="btn" id="btn-undo" title="Annuler (⌘Z / Ctrl+Z)" disabled>Annuler</button>
+    <button class="btn" id="btn-redo" title="Rétablir (⇧⌘Z / Ctrl+Y)" disabled>Rétablir</button>
+    <button class="btn" id="btn-exemple">Exemple</button>
+    <button class="btn" id="btn-clear">Effacer tout</button>
+    <label class="check"><input type="checkbox" id="chk-transparent"> fond transparent</label>
+    <button class="btn primary" id="btn-export">Exporter PNG</button>
+  </div>
+</header>
+
+<main>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>
+  <b>Clic</b> poser · <b>2ᵉ clic</b> tourner 90° · <b>Clic droit</b> effacer · <b>1–6</b> choisir un module · <b>⌘Z</b> annuler
+</footer>
+
+<script>
+/* =====================================================================
+   1. PALETTE — couleurs des motifs (modifiez librement)
+   ===================================================================== */
+const PALETTE = {
+  jaune:     '#F2B705',
+  orange:    '#E0701B',
+  rouge:     '#B3261E',
+  marron:    '#6B3A1E',
+  brunFonce: '#2A160C',
+  creme:     '#F3E3C3',
+};
+const P = PALETTE;
+
+/* =====================================================================
+   2. MODULES — les briques de l'alphabet
+   ---------------------------------------------------------------------
+   Pour utiliser VOS dessins :
+   - Dans Illustrator : plan de travail CARRÉ (ex. 100 × 100), puis
+     Fichier > Exporter > SVG (ou copier le code SVG).
+   - Collez le code entre les ` ` de la clé « svg ».
+   - Gardez une viewBox carrée (ex. viewBox="0 0 100 100").
+   - Ajouter un module = ajouter un bloc { id, nom, svg }.
+     Le carrousel se met à jour tout seul.
+   Astuce : un motif asymétrique rend la rotation plus intéressante.
+   ===================================================================== */
+const MODULES = [
+  {
+    id: 'triangles',
+    nom: 'Triangles',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <polygon points="0,0 100,0 100,100" fill="${P.jaune}"/>
+      <polygon points="0,0 0,100 100,100" fill="${P.rouge}"/>
+      <polygon points="0,45 0,100 55,100" fill="${P.brunFonce}"/>
+      <polygon points="62,10 90,10 90,38" fill="${P.orange}"/>
+    </svg>`
+  },
+  {
+    id: 'bandes',
+    nom: 'Bandes',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <rect width="100" height="100" fill="${P.orange}"/>
+      <rect x="8"  width="16" height="100" fill="${P.brunFonce}"/>
+      <rect x="32" width="8"  height="100" fill="${P.jaune}"/>
+      <rect x="48" width="22" height="100" fill="${P.rouge}"/>
+      <rect x="48" y="44" width="22" height="12" fill="${P.creme}"/>
+      <rect x="78" width="4"  height="100" fill="${P.creme}"/>
+      <rect x="88" width="8"  height="100" fill="${P.brunFonce}"/>
+    </svg>`
+  },
+  {
+    id: 'losange',
+    nom: 'Losange',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <rect width="100" height="100" fill="${P.marron}"/>
+      <polygon points="50,8 50,92 8,50" fill="${P.jaune}"/>
+      <polygon points="50,8 92,50 50,92" fill="${P.orange}"/>
+      <polygon points="50,32 68,50 50,68 32,50" fill="${P.rouge}"/>
+      <circle cx="10" cy="10" r="6" fill="${P.creme}"/>
+      <circle cx="90" cy="10" r="6" fill="${P.creme}"/>
+      <circle cx="10" cy="90" r="6" fill="${P.creme}"/>
+      <circle cx="90" cy="90" r="6" fill="${P.creme}"/>
+    </svg>`
+  },
+  {
+    id: 'quart',
+    nom: 'Quart de cercle',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <path d="M100,100 L0,100 A100,100 0 0 1 100,0 Z" fill="${P.rouge}"/>
+      <path d="M28,100 A72,72 0 0 1 100,28" fill="none" stroke="${P.jaune}" stroke-width="12"/>
+      <path d="M100,100 L60,100 A40,40 0 0 1 100,60 Z" fill="${P.orange}"/>
+    </svg>`
+  },
+  {
+    id: 'chevrons',
+    nom: 'Chevrons',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <rect width="100" height="100" fill="${P.jaune}"/>
+      <polyline points="-5,8 50,36 105,8"  fill="none" stroke="${P.brunFonce}" stroke-width="12"/>
+      <polyline points="-5,38 50,66 105,38" fill="none" stroke="${P.rouge}"     stroke-width="12"/>
+      <polyline points="-5,68 50,96 105,68" fill="none" stroke="${P.brunFonce}" stroke-width="12"/>
+    </svg>`
+  },
+  {
+    id: 'damier',
+    nom: 'Damier',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <rect width="100" height="100" fill="${P.creme}"/>
+      <rect x="0"  y="0"  width="25" height="25" fill="${P.brunFonce}"/>
+      <rect x="50" y="0"  width="25" height="25" fill="${P.brunFonce}"/>
+      <rect x="25" y="25" width="25" height="25" fill="${P.brunFonce}"/>
+      <rect x="75" y="25" width="25" height="25" fill="${P.brunFonce}"/>
+      <rect x="0"  y="50" width="25" height="25" fill="${P.brunFonce}"/>
+      <rect x="50" y="50" width="25" height="25" fill="${P.brunFonce}"/>
+      <rect x="25" y="75" width="25" height="25" fill="${P.brunFonce}"/>
+      <rect x="75" y="75" width="25" height="25" fill="${P.brunFonce}"/>
+      <rect x="43" y="18" width="14" height="64" fill="${P.rouge}"/>
+      <rect x="18" y="43" width="64" height="14" fill="${P.rouge}"/>
+      <rect x="43" y="43" width="14" height="14" fill="${P.jaune}"/>
+    </svg>`
+  },
+];
+
+/* =====================================================================
+   3. EXEMPLE — la lettre A (5 colonnes × 7 lignes)
+   Chaque case : [idDuModule, rotation en degrés] ou null (vide).
+   ===================================================================== */
+const EXEMPLE_A = [
+  [['quart',0],    ['triangles',0], ['losange',0],  ['triangles',270], ['quart',90]],
+  [['bandes',0],   null,            null,           null,             ['bandes',180]],
+  [['bandes',0],   null,            null,           null,             ['bandes',180]],
+  [['damier',0],   ['bandes',90],   ['bandes',90],  ['bandes',90],    ['damier',0]],
+  [['bandes',0],   null,            null,           null,             ['bandes',180]],
+  [['bandes',0],   null,            null,           null,             ['bandes',180]],
+  [['chevrons',0], null,            null,           null,             ['chevrons',0]],
+];
+
+/* =====================================================================
+   4. APPLICATION
+   ===================================================================== */
+const COLS = 5, ROWS = 7;
+const EXPORT_CELL = 300;               // px par case à l'export → 1500 × 2100
+const grid = new Array(COLS * ROWS).fill(null); // { id, rot } ou null
+let activeId = MODULES[0].id;
+
+const $modules = document.getElementById('modules');
+const $grid = document.getElementById('grid');
+const moduleById = id => MODULES.find(m => m.id === id);
+
+/* --- Carrousel --- */
+function renderModules() {
+  $modules.innerHTML = '';
+  MODULES.forEach((m, i) => {
+    const b = document.createElement('button');
+    b.className = 'module' + (m.id === activeId ? ' active' : '');
+    b.innerHTML = `<div class="thumb">${m.svg}</div>
+                   <div><div class="name">${m.nom}</div><div class="key">${i < 9 ? 'touche ' + (i + 1) : ''}</div></div>`;
+    b.onclick = () => selectModule(m.id);
+    $modules.appendChild(b);
+  });
+}
+function selectModule(id) {
+  activeId = id;
+  if (typeof scheduleSave === 'function') scheduleSave();
+  [...$modules.children].forEach((el, i) => el.classList.toggle('active', MODULES[i].id === id));
+}
+
+/* --- Grille --- */
+function buildGrid() {
+  for (let i = 0; i < COLS * ROWS; i++) {
+    const c = document.createElement('div');
+    c.className = 'cell';
+    c.addEventListener('click', () => onClick(i));
+    c.addEventListener('contextmenu', e => { e.preventDefault(); if (grid[i]) { saveHistory(); setCell(i, null); } });
+    $grid.appendChild(c);
+  }
+}
+function renderCell(i, animate = false) {
+  const c = $grid.children[i];
+  const s = grid[i];
+  if (!s) { c.innerHTML = ''; c.dataset.id = ''; return; }
+  if (c.dataset.id !== s.id) {
+    c.innerHTML = `<div class="tile">${moduleById(s.id).svg}</div>`;
+    c.dataset.id = s.id;
+    if (animate) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+  }
+  c.firstChild.style.transform = `rotate(${s.rot}deg)`;
+}
+function setCell(i, value, animate = true) {
+  grid[i] = value;
+  renderCell(i, animate);
+  scheduleSave();
+}
+
+/* --- Sauvegarde automatique (dans le navigateur, localStorage) ---
+   La lettre et le module choisi sont gardés même après fermeture de la page. */
+const STORAGE_KEY = 'alphabet-motifs-v1';
+let saveTimer = null;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 150);
+}
+function saveNow() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      grid: grid.map(s => s && { id: s.id, rot: ((s.rot % 360) + 360) % 360 }),
+      activeId,
+    }));
+  } catch (e) { /* stockage indisponible : on continue sans sauvegarde */ }
+}
+function loadSaved() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (!data || !Array.isArray(data.grid)) return;
+    data.grid.slice(0, grid.length).forEach((s, i) => {
+      // ignore les modules qui n'existent plus (si vous avez remplacé des SVG)
+      if (s && moduleById(s.id)) setCell(i, { id: s.id, rot: s.rot || 0 }, false);
+    });
+    if (moduleById(data.activeId)) selectModule(data.activeId);
+  } catch (e) { /* sauvegarde illisible : on démarre vide */ }
+}
+/* --- Historique (annuler / rétablir) ---
+   Chaque action enregistre l'état de la grille AVANT modification. */
+const undoStack = [], redoStack = [];
+const HISTORY_MAX = 100;
+let pendingTimers = [];   // animation de l'exemple en cours
+
+const snapshot = () => grid.map(s => s && { ...s });
+function finishPending() {          // termine tout de suite l'animation de l'exemple
+  pendingTimers.forEach(t => { clearTimeout(t.id); t.run(); });
+  pendingTimers = [];
+}
+function saveHistory() {
+  finishPending();
+  undoStack.push(snapshot());
+  if (undoStack.length > HISTORY_MAX) undoStack.shift();
+  redoStack.length = 0;
+  updateHistoryButtons();
+}
+function restore(state) {
+  state.forEach((v, i) => setCell(i, v && { ...v }, false));
+}
+function undo() {
+  finishPending();
+  if (!undoStack.length) return;
+  redoStack.push(snapshot());
+  restore(undoStack.pop());
+  updateHistoryButtons();
+}
+function redo() {
+  finishPending();
+  if (!redoStack.length) return;
+  undoStack.push(snapshot());
+  restore(redoStack.pop());
+  updateHistoryButtons();
+}
+function updateHistoryButtons() {
+  document.getElementById('btn-undo').disabled = !undoStack.length;
+  document.getElementById('btn-redo').disabled = !redoStack.length;
+}
+
+function onClick(i) {
+  saveHistory();
+  const s = grid[i];
+  if (s && s.id === activeId) setCell(i, { id: s.id, rot: s.rot + 90 }); // tourner
+  else setCell(i, { id: activeId, rot: 0 });                              // poser / remplacer
+}
+function clearGrid() { for (let i = 0; i < grid.length; i++) setCell(i, null); }
+function clearAll() {
+  if (grid.every(s => !s)) return;
+  saveHistory();
+  clearGrid();
+}
+
+function loadExample() {
+  saveHistory();
+  clearGrid();
+  EXEMPLE_A.forEach((row, r) => row.forEach((v, c) => {
+    const i = r * COLS + c;
+    if (!v) return;
+    grid[i] = { id: v[0], rot: v[1] };              // état immédiat (pour annuler / exporter)
+    const t = { run: () => renderCell(i, true) };    // affichage progressif
+    t.id = setTimeout(() => { pendingTimers = pendingTimers.filter(x => x !== t); t.run(); }, i * 18);
+    pendingTimers.push(t);
+  }));
+  scheduleSave();
+}
+
+/* --- Export PNG --- */
+function svgToImage(svgText, size) {
+  const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+  const svg = doc.documentElement;
+  if (!svg.getAttribute('xmlns')) svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  svg.setAttribute('width', size);   // nécessaire pour Firefox
+  svg.setAttribute('height', size);
+  const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  return new Promise((ok, ko) => { const img = new Image(); img.onload = () => ok(img); img.onerror = ko; img.src = url; });
+}
+async function exportPNG() {
+  const S = EXPORT_CELL;
+  const canvas = document.createElement('canvas');
+  canvas.width = COLS * S; canvas.height = ROWS * S;
+  const ctx = canvas.getContext('2d');
+  if (!document.getElementById('chk-transparent').checked) {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  const cache = {};
+  for (let i = 0; i < grid.length; i++) {
+    const s = grid[i];
+    if (!s) continue;
+    if (!cache[s.id]) cache[s.id] = await svgToImage(moduleById(s.id).svg, S);
+    const x = (i % COLS) * S, y = Math.floor(i / COLS) * S;
+    ctx.save();
+    ctx.translate(x + S / 2, y + S / 2);
+    ctx.rotate(((s.rot % 360) * Math.PI) / 180);
+    ctx.drawImage(cache[s.id], -S / 2, -S / 2, S, S);
+    ctx.restore();
+  }
+  canvas.toBlob(blob => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'lettre-motifs.png';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }, 'image/png');
+}
+
+/* --- Initialisation --- */
+renderModules();
+buildGrid();
+loadSaved();
+window.addEventListener('beforeunload', saveNow);
+document.getElementById('btn-exemple').onclick = loadExample;
+document.getElementById('btn-undo').onclick = undo;
+document.getElementById('btn-redo').onclick = redo;
+document.getElementById('btn-clear').onclick = clearAll;
+document.getElementById('btn-export').onclick = exportPNG;
+document.addEventListener('keydown', e => {
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= MODULES.length) selectModule(MODULES[n - 1].id);
+});
+</script>
+</body>
+</html>
