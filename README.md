@@ -8,7 +8,7 @@ Ce dépôt rassemble les prototypes successifs du projet.
 | Dossier | Date | Contenu |
 |---|---|---|
 | [`01_Prototype_December_2026/Proto_alphabet_motifs`](01_Prototype_December_2026/Proto_alphabet_motifs) | décembre 2026 | Alphabet de motifs bogolan |
-| [`01_Prototype_December_2026/Proto_metier_a_tisser`](01_Prototype_December_2026/Proto_metier_a_tisser) | décembre 2026 | Raconter avec les motifs (borne) |
+| [`01_Prototype_December_2026/Proto_raconter_motifs`](01_Prototype_December_2026/Proto_raconter_motifs) | décembre 2026 | Raconter avec les motifs (borne) |
 | [`01_Prototype_December_2026/Proto_coder_tisser`](01_Prototype_December_2026/Proto_coder_tisser) | décembre 2026 | Coder comme on tisse |
 
 ---
@@ -126,7 +126,7 @@ image ou l'imprimer.
 ### Fichiers
 
 ```
-Proto_metier_a_tisser/
+Proto_raconter_motifs/
 ├── index.html              le prototype (HTML, CSS, JS)
 ├── histoire.js             le récit : familles, phrases, moments de l'histoire
 ├── motifs.json, motifs/,   copie des motifs du prototype 01
