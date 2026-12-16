@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raconter avec les motifs — borne bogolan</title>
+<style>
+  :root {
+    --creme: #F1E6CF;
+    --creme-2: #E6D6B5;
+    --brun: #2B1D14;
+    --ocre: #B8742A;
+    --terre: #7A4A26;
+    --fond: #17100B;
+    --police: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: radial-gradient(ellipse at 50% 20%, #2a1c12 0%, var(--fond) 70%);
+    color: var(--brun);
+    font-family: var(--police);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  /* ================= La borne ================= */
+  #borne {
+    height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 0;
+    padding: 16px;
+  }
+  #cadre {
+    background: linear-gradient(#3a281b, var(--brun));
+    padding: 22px;
+    border-radius: 28px 28px 10px 10px;
+    box-shadow: 0 30px 60px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.06);
+    position: relative;
+  }
+  #cadre::after { /* petit voyant */
+    content: ""; position: absolute; left: 50%; bottom: 7px; width: 8px; height: 8px;
+    margin-left: -4px; border-radius: 50%; background: var(--ocre); opacity: .8;
+  }
+  #ecran {
+    position: relative; overflow: hidden;
+    background: var(--creme);
+    border-radius: 8px;
+  }
+  #contenu {
+    position: absolute; left: 0; top: 0;
+    width: 1024px; height: 768px;
+    transform-origin: 0 0;
+  }
+  .vue {
+    position: absolute; inset: 0;
+    opacity: 0; visibility: hidden;
+    transition: opacity .35s ease, visibility 0s linear .35s;
+  }
+  .vue.active { opacity: 1; visibility: visible; transition: opacity .35s ease; }
+
+  /* Pupitre et ses 4 boutons */
+  #pupitre {
+    width: var(--largeur-pupitre, 900px);
+    background: linear-gradient(#5a3a22, #3b2717);
+    clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%);
+    padding: 22px 40px 18px;
+    display: flex; justify-content: center; gap: clamp(24px, 6vw, 70px);
+    border-radius: 0 0 18px 18px;
+    box-shadow: 0 20px 40px rgba(0,0,0,.5);
+  }
+  .bouton {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    background: none; border: 0; padding: 0; cursor: pointer; font: inherit;
+    color: var(--creme-2);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bouton .rond {
+    position: relative;
+    width: 84px; height: 84px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 34px; line-height: 1;
+    background: radial-gradient(circle at 35% 30%, #4a3424, var(--brun) 70%);
+    color: var(--creme);
+    box-shadow: 0 7px 0 #120b07, 0 10px 16px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.12);
+    transition: transform .08s, box-shadow .08s;
+  }
+  .bouton.ok .rond { background: radial-gradient(circle at 35% 30%, #d18f45, var(--ocre) 70%); color: var(--brun); }
+  .bouton.allume .rond, .bouton:active .rond {
+    transform: translateY(5px);
+    box-shadow: 0 2px 0 #120b07, 0 3px 6px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.12), 0 0 0 5px rgba(241,230,207,.35);
+  }
+  .bouton .etiq { font-size: 13px; letter-spacing: .04em; text-align: center; line-height: 1.3; }
+  .bouton .etiq kbd {
+    display: inline-block; min-width: 20px; padding: 1px 5px; border-radius: 4px;
+    background: rgba(0,0,0,.35); color: var(--creme); font: 600 12px var(--police);
+  }
+  .bouton .anneau { position: absolute; inset: -9px; width: calc(100% + 18px); height: calc(100% + 18px); pointer-events: none; }
+  .bouton .anneau circle {
+    fill: none; stroke: var(--ocre); stroke-width: 5; stroke-linecap: round;
+    stroke-dasharray: 320; stroke-dashoffset: 320;
+    transform: rotate(-90deg); transform-origin: 50% 50%;
+  }
+  .bouton.charge .anneau circle { animation: charge var(--long, 1200ms) linear forwards; }
+  @keyframes charge { to { stroke-dashoffset: 0; } }
+
+  /* ================= Accueil ================= */
+  #v-accueil { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .frise {
+    position: absolute; left: 0; right: 0; height: 92px;
+    background: var(--brun); color: var(--creme);
+    display: flex; justify-content: center; align-items: center; gap: 18px; overflow: hidden;
+  }
+  .frise.haut { top: 0; } .frise.bas { bottom: 0; }
+  .frise .m { width: 60px; height: 60px; flex: none; }
+  .frise .m svg { width: 100%; height: 100%; display: block; }
+  #v-accueil h1 { font-size: 66px; line-height: 1.05; margin: 0 80px 22px; font-weight: 800; letter-spacing: -.01em; }
+  #v-accueil h1 em { font-style: normal; color: var(--ocre); }
+  #v-accueil p { font-size: 30px; margin: 0 0 46px; color: var(--terre); }
+  .invite { display: flex; align-items: center; gap: 18px; font-size: 32px; font-weight: 700; }
+  .pastille {
+    display: inline-grid; place-items: center; width: 62px; height: 62px; border-radius: 50%;
+    background: var(--ocre); color: var(--brun); font-size: 26px;
+    box-shadow: 0 5px 0 #7d4c17;
+  }
+  .invite .pastille { animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.1); } }
+
+  /* ================= Choix d'un moment ================= */
+  #v-moment { padding: 20px 30px; }
+  .etapes { display: flex; gap: 14px; }
+  .etape {
+    flex: 1; height: 60px; border: 3px solid var(--creme-2); border-radius: 30px;
+    display: flex; align-items: center; gap: 10px; padding: 0 10px 0 8px;
+    font-size: 24px; font-weight: 700; color: var(--terre);
+  }
+  .etape .num {
+    width: 38px; height: 38px; border-radius: 50%; flex: none;
+    display: grid; place-items: center; background: var(--creme-2); color: var(--brun); font-size: 20px;
+  }
+  .etape .minis { margin-left: auto; display: flex; gap: 4px; }
+  .etape .minis span { width: 34px; height: 34px; display: block; }
+  .etape .minis svg { width: 100%; height: 100%; display: block; }
+  .etape.faite { border-color: var(--ocre); color: var(--brun); }
+  .etape.faite .num { background: var(--ocre); }
+  .etape.courante { background: var(--brun); border-color: var(--brun); color: var(--creme); }
+  .etape.courante .num { background: var(--ocre); color: var(--brun); }
+
+  .question { text-align: center; font-size: 32px; font-weight: 800; margin: 18px 0 6px; }
+  .famille { display: flex; align-items: center; justify-content: center; gap: 16px; height: 38px; }
+  .famille .nom { font-size: 24px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ocre); }
+  .famille .points { display: flex; gap: 7px; }
+  .famille .points i { width: 11px; height: 11px; border-radius: 50%; background: var(--creme-2); display: block; }
+  .famille .points i.on { background: var(--ocre); }
+
+  .carrousel { height: 300px; display: flex; align-items: center; justify-content: center; gap: 46px; margin-top: 8px; }
+  .tuile { border-radius: 22px; display: grid; place-items: center; }
+  .tuile svg { width: 100%; height: 100%; display: block; }
+  .tuile.petite { width: 150px; height: 150px; padding: 22px; background: var(--creme-2); color: var(--terre); opacity: .55; }
+  .tuile.grande { position: relative; width: 290px; height: 290px; padding: 38px; background: var(--brun); color: var(--creme); box-shadow: 0 10px 24px rgba(43,29,20,.3); }
+  .tuile.grande.deja { outline: 8px solid var(--ocre); outline-offset: 4px; }
+  .tuile.grande.deja::after {
+    content: "✓"; position: absolute; right: -16px; top: -16px; width: 48px; height: 48px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--ocre); color: var(--brun); font-size: 28px; font-weight: 900;
+  }
+  .tuile.grande.vers-gauche { animation: glisserG .22s ease-out; }
+  .tuile.grande.vers-droite { animation: glisserD .22s ease-out; }
+  @keyframes glisserG { from { transform: translateX(70px); opacity: .3; } }
+  @keyframes glisserD { from { transform: translateX(-70px); opacity: .3; } }
+  .tuile.grande.refus { animation: secoue .3s; }
+  @keyframes secoue { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+
+  .sens { text-align: center; font-size: 50px; font-weight: 800; margin-top: 18px; line-height: 1.1; }
+  .nom-motif { text-align: center; font-size: 22px; color: var(--terre); margin-top: 6px; font-style: italic; }
+
+  .bas-moment { position: absolute; left: 30px; right: 30px; bottom: 18px; display: flex; align-items: flex-end; justify-content: space-between; }
+  .choisis { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 700; }
+  .case { width: 72px; height: 72px; border: 3px dashed var(--terre); border-radius: 14px; padding: 9px; opacity: .6; }
+  .case.pleine { border: 3px solid var(--brun); background: var(--brun); color: var(--creme); opacity: 1; }
+  .case svg { width: 100%; height: 100%; display: block; }
+  .aide { font-size: 19px; color: var(--terre); text-align: right; line-height: 1.5; }
+  .aide b { color: var(--brun); }
+
+  .encart {
+    position: absolute; inset: 0; background: rgba(43,29,20,.6);
+    display: none; place-items: center;
+  }
+  .encart.ouvert { display: grid; }
+  .encart .boite {
+    width: 700px; background: var(--creme); border-radius: 28px; padding: 34px 36px 30px; text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,.4);
+  }
+  .encart h2 { font-size: 34px; margin: 0 0 8px; }
+  .encart .rappel { display: flex; justify-content: center; gap: 14px; margin: 14px 0 26px; }
+  .encart .rappel span { width: 96px; height: 96px; background: var(--brun); color: var(--creme); border-radius: 16px; padding: 14px; }
+  .encart .rappel svg { width: 100%; height: 100%; display: block; }
+  .options { display: flex; gap: 22px; justify-content: center; }
+  .option {
+    flex: 1; height: 100px; border-radius: 20px; border: 4px solid var(--brun);
+    display: grid; place-items: center; font-size: 28px; font-weight: 800; color: var(--brun);
+  }
+  .option.focus { background: var(--ocre); border-color: var(--ocre); box-shadow: 0 0 0 6px rgba(184,116,42,.3); }
+  .encart .aide { text-align: center; margin-top: 18px; }
+
+  /* ================= Résultat ================= */
+  #v-resultat { padding: 22px 26px; display: grid; grid-template-columns: 512px 1fr; gap: 26px; }
+  #apercu { width: 512px; height: 722px; display: block; border-radius: 6px; box-shadow: 0 8px 26px rgba(43,29,20,.35); }
+  .droite { display: flex; flex-direction: column; min-width: 0; }
+  .droite h2 { font-size: 40px; margin: 6px 0 12px; font-weight: 800; }
+  #resume { font-size: 25px; line-height: 1.35; flex: 1; }
+  #resume p { margin: 0 0 12px; }
+  .menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
+  .menu .item {
+    height: 92px; border-radius: 16px; border: 3px solid var(--creme-2);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    font-size: 17px; font-weight: 700; text-align: center; line-height: 1.15; padding: 4px 6px; color: var(--terre);
+  }
+  .menu .item .ico { font-size: 26px; line-height: 1; color: var(--brun); }
+  .menu .item.choisie { border-color: var(--brun); color: var(--brun); }
+  .menu .item.focus { background: var(--ocre); border-color: var(--ocre); color: var(--brun); box-shadow: 0 0 0 5px rgba(184,116,42,.3); }
+  .droite .aide { text-align: left; margin-top: 10px; font-size: 17px; }
+  .message {
+    position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%);
+    background: var(--brun); color: var(--creme); padding: 14px 26px; border-radius: 30px; font-size: 22px; font-weight: 700;
+    opacity: 0; transition: opacity .3s;
+  }
+  .message.visible { opacity: 1; }
+
+  /* ================= Mouvement réduit ================= */
+  @media (prefers-reduced-motion: reduce) {
+    .invite .pastille { animation: none; }
+    .tuile.grande.vers-gauche, .tuile.grande.vers-droite, .tuile.grande.refus { animation: none; }
+    .bouton .rond { transition: none; }
+    /* L'anneau ne se remplit pas : il apparaît d'un coup pendant l'appui long. */
+    .bouton.charge .anneau circle { animation: none; stroke-dashoffset: 0; opacity: .6; }
+  }
+
+  /* ================= Impression ================= */
+  #carte-impression { display: none; }
+  @media print {
+    html, body { background: #fff; overflow: visible; height: auto; }
+    #borne { display: none; }
+    #carte-impression { display: block; width: 100%; }
+    #carte-impression img { display: block; width: 100%; height: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div id="borne">
+  <div id="cadre">
+    <div id="ecran">
+      <div id="contenu">
+
+        <!-- Accueil -->
+        <section class="vue" id="v-accueil" aria-live="polite">
+          <div class="frise haut" id="frise-haut"></div>
+          <h1>Raconte ton histoire<br>avec les <em>motifs</em></h1>
+          <p>Chaque motif bogolan veut dire quelque chose.</p>
+          <div class="invite"><span class="pastille">●</span> Appuie pour commencer</div>
+          <div class="frise bas" id="frise-bas"></div>
+        </section>
+
+        <!-- Un moment de l'histoire -->
+        <section class="vue" id="v-moment">
+          <div class="etapes" id="etapes"></div>
+          <div class="question" id="question"></div>
+          <div class="famille"><span class="nom" id="famille-nom"></span><span class="points" id="famille-points"></span></div>
+          <div class="carrousel">
+            <div class="tuile petite" id="t-avant"></div>
+            <div class="tuile grande" id="t-courant"></div>
+            <div class="tuile petite" id="t-apres"></div>
+          </div>
+          <div class="sens" id="sens" aria-live="polite"></div>
+          <div class="nom-motif" id="nom-motif"></div>
+          <div class="bas-moment">
+            <div class="choisis"><span id="choisis-label"></span><span class="case" id="case-0"></span><span class="case" id="case-1"></span></div>
+            <div class="aide"><b>◀ ▶</b> regarder &nbsp; <b>●</b> choisir<br><b>↺</b> revenir</div>
+          </div>
+          <div class="encart" id="encart">
+            <div class="boite">
+              <h2 id="encart-titre"></h2>
+              <div class="rappel" id="encart-rappel"></div>
+              <div class="options" id="encart-options"></div>
+              <div class="aide"><b>◀ ▶</b> pour choisir, <b>●</b> pour valider</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Résultat -->
+        <section class="vue" id="v-resultat">
+          <canvas id="apercu" width="1240" height="1748" aria-label="Ma carte histoire"></canvas>
+          <div class="droite">
+            <h2>Mon histoire</h2>
+            <div id="resume" aria-live="polite"></div>
+            <div class="menu" id="menu"></div>
+            <div class="aide"><b>◀ ▶</b> se déplacer &nbsp; <b>●</b> valider &nbsp; <b>↺</b> revenir · appui long : recommencer</div>
+          </div>
+          <div class="message" id="message"></div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <div id="pupitre" aria-label="Pupitre de la borne">
+    <button class="bouton" data-action="precedent" aria-label="Motif précédent">
+      <span class="rond">◀</span><span class="etiq"><kbd>1</kbd> précédent</span>
+    </button>
+    <button class="bouton" data-action="suivant" aria-label="Motif suivant">
+      <span class="rond">▶</span><span class="etiq"><kbd>2</kbd> suivant</span>
+    </button>
+    <button class="bouton ok" data-action="choisir" aria-label="Choisir ou continuer">
+      <span class="rond">●</span><span class="etiq"><kbd>3</kbd> choisir</span>
+    </button>
+    <button class="bouton" data-action="retour" aria-label="Revenir. Appui long : recommencer">
+      <span class="rond">↺<svg class="anneau" viewBox="0 0 102 102"><circle cx="51" cy="51" r="48"/></svg></span>
+      <span class="etiq"><kbd>4</kbd> revenir<br>(long : recommencer)</span>
+    </button>
+  </div>
+</div>
+
+<div id="carte-impression"><img alt="Ma carte histoire"></div>
+
+<script src="motifs.js"></script>
+<script src="histoire.js"></script>
+<script>
+/* =====================================================================
+   CONFIGURATION DE LA BORNE
+   Pour brancher de vrais boutons ou un Makey Makey, il suffit de changer
+   les touches ci-dessous (un Makey Makey envoie par défaut les flèches,
+   Espace et des lettres). Tout passe ensuite par action(nom).
+   ===================================================================== */
+const CONFIG = {
+  touches: {
+    precedent: ['1', 'ArrowLeft'],
+    suivant:   ['2', 'ArrowRight'],
+    choisir:   ['3', 'Enter', ' '],
+    retour:    ['4', 'Backspace']        // appui long : recommencer
+  },
+  appuiLongMs: 1200,                     // durée de l'appui long sur ↺
+  veilleMs: 120000,                      // sans activité : retour à l'accueil
+  voix: { lang: 'fr-FR', rate: 0.9, pitch: 1.05, delaiMs: 400 },
+  formatImpression: 'A6',                // 'A6' (carte) ou 'A5'
+  delaiAuto2eMotifMs: 900                // pause avant de passer au moment suivant
+};
+
+/* ===================== Données ===================== */
+const H = window.HISTOIRE;
+const COULEURS = { creme: '#F1E6CF', creme2: '#E6D6B5', brun: '#2B1D14', ocre: '#B8742A', terre: '#7A4A26' };
+const POLICE = '"Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+
+const MOTIFS = {};
+for (const m of window.BOGOLAN.motifs) {
+  const h = H.motifs[m.id];
+  if (!h) { console.warn('Motif sans histoire :', m.id); continue; }
+  MOTIFS[m.id] = { ...m, ...h, titre: m.nom || h.etiquette || m.traduction || m.id };
+}
+const FAMILLES = H.familles.map(f => ({ ...f, ids: Object.keys(H.motifs).filter(id => H.motifs[id].famille === f.id && MOTIFS[id]) }));
+const ORDRE = FAMILLES.flatMap(f => f.ids);              // ordre de défilement
+const famille = id => FAMILLES.find(f => f.id === MOTIFS[id].famille);
+
+const MISES = [
+  { id: 'bande',     nom: 'Bande',     ico: '☰' },
+  { id: 'triptyque', nom: 'Triptyque', ico: '▥' },
+  { id: 'medaillon', nom: 'Médaillon', ico: '◎' }
+];
+const MENU = [
+  ...MISES.map((m, i) => ({ type: 'mise', i, nom: m.nom, ico: m.ico })),
+  { type: 'ecouter',    nom: 'Écouter mon histoire', ico: '🔊' },
+  { type: 'png',        nom: 'Enregistrer l’image',  ico: '⤓' },
+  { type: 'imprimer',   nom: 'Imprimer ma carte',    ico: '⎙' }
+];
+
+/* ===================== État ===================== */
+const etat = {
+  vue: 'accueil',
+  moment: 0,
+  choix: [[], [], []],
+  index: [0, 0, 0],      // position du défilement pour chaque moment
+  dejaVu: [false, false, false],
+  encart: null,          // { options: [...], focus }
+  mise: 0,
+  focusMenu: 0,
+  bloque: false
+};
+
+/* ===================== Outils SVG ===================== */
+const $ = s => document.querySelector(s);
+const svgDe = id => MOTIFS[id].svg;               // utilise currentColor : la couleur vient du CSS
+
+/* ===================== Voix ===================== */
+let voixFr = null, minuteurVoix = null;
+function choisirVoix() {
+  if (!('speechSynthesis' in window)) return;
+  const v = speechSynthesis.getVoices();
+  voixFr = v.find(x => x.lang === CONFIG.voix.lang && /Google|Amélie|Thomas|Audrey|Marie/i.test(x.name))
+        || v.find(x => x.lang === CONFIG.voix.lang)
+        || v.find(x => x.lang && x.lang.startsWith('fr')) || null;
+}
+if ('speechSynthesis' in window) { choisirVoix(); speechSynthesis.onvoiceschanged = choisirVoix; }
+window.__lectures = [];
+function dire(texte, delai = 0) {
+  clearTimeout(minuteurVoix);
+  window.__derniereLecture = texte;
+  window.__lectures.push(texte);
+  if (!('speechSynthesis' in window)) return;
+  minuteurVoix = setTimeout(() => {
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(texte);
+      u.lang = CONFIG.voix.lang; u.rate = CONFIG.voix.rate; u.pitch = CONFIG.voix.pitch;
+      if (voixFr) u.voice = voixFr;
+      speechSynthesis.speak(u);
+    } catch (e) { /* pas de voix : on continue sans */ }
+  }, delai);
+}
+function taire() { clearTimeout(minuteurVoix); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+
+/* ===================== Le résumé ===================== */
+const phraseDe = id => MOTIFS[id].phrase;
+const estObstacle = id => !!MOTIFS[id].obstacle;
+const majuscule = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+function phraseMoment(i, ids) {
+  const relie = H.moments[i].relie;
+  if (ids.length === 1) return `${relie}, ${phraseDe(ids[0])}.`;
+  const [a, b] = ids;
+  if (estObstacle(a) !== estObstacle(b)) {
+    const o = estObstacle(a) ? a : b, n = o === a ? b : a;
+    return i === 2
+      ? `${relie}, même si ${phraseDe(o)}, ${phraseDe(n)}.`
+      : `${relie}, ${phraseDe(o)}, mais ${phraseDe(n)}.`;
+  }
+  return `${relie}, ${phraseDe(a)} et ${phraseDe(b)}.`;
+}
+function phraseCloture(choix) {
+  const tous = choix.flat(), compte = new Map();
+  tous.forEach(id => { const f = MOTIFS[id].famille; compte.set(f, (compte.get(f) || 0) + 1); });
+  const ordre = [...compte.keys()].sort((x, y) => compte.get(y) - compte.get(x)); // tri stable : ordre d'apparition
+  const noms = ordre.slice(0, 2).map(f => H.familles.find(x => x.id === f).dans);
+  return `C’est une histoire ${noms.join(' et ')}.`;
+}
+function resume(choix) {
+  return [...choix.map((ids, i) => phraseMoment(i, ids)), phraseCloture(choix)];
+}
+window.resume = resume;   // pour les tests
+
+/* ===================== Écran : accueil ===================== */
+function remplirFrises() {
+  const ids = ORDRE.filter((_, i) => i % 2 === 0).slice(0, 12);
+  const html = ids.map(id => `<span class="m">${svgDe(id)}</span>`).join('');
+  $('#frise-haut').innerHTML = html;
+  $('#frise-bas').innerHTML = [...ids].reverse().map(id => `<span class="m">${svgDe(id)}</span>`).join('');
+}
+
+/* ===================== Écran : moment ===================== */
+function departMoment(m) {
+  const fam = FAMILLES.find(f => f.id === H.familleDepart[H.moments[m].id]);
+  return Math.max(0, ORDRE.indexOf(fam ? fam.ids[0] : ORDRE[0]));
+}
+function afficherMoment(direction) {
+  const m = etat.moment, ids = etat.choix[m];
+  const n = ORDRE.length, i = etat.index[m];
+  const id = ORDRE[i], mot = MOTIFS[id], fam = famille(id);
+
+  $('#etapes').innerHTML = H.moments.map((mo, k) => {
+    const cl = k === m ? 'courante' : (etat.choix[k].length ? 'faite' : '');
+    const minis = etat.choix[k].map(x => `<span>${svgDe(x)}</span>`).join('');
+    return `<div class="etape ${cl}"><span class="num">${k + 1}</span>${mo.nom}<span class="minis">${minis}</span></div>`;
+  }).join('');
+  $('#question').textContent = H.moments[m].question;
+  $('#famille-nom').textContent = fam.nom;
+  $('#famille-points').innerHTML = FAMILLES.map(f => `<i class="${f === fam ? 'on' : ''}"></i>`).join('');
+
+  $('#t-avant').innerHTML = svgDe(ORDRE[(i - 1 + n) % n]);
+  $('#t-apres').innerHTML = svgDe(ORDRE[(i + 1) % n]);
+  const g = $('#t-courant');
+  g.innerHTML = svgDe(id);
+  g.className = 'tuile grande' + (ids.includes(id) ? ' deja' : '');
+  if (direction) { void g.offsetWidth; g.classList.add(direction > 0 ? 'vers-gauche' : 'vers-droite'); }
+
+  $('#sens').textContent = mot.court;
+  $('#nom-motif').textContent = mot.nom ? `${mot.nom} · ${mot.traduction}` : (mot.traduction || mot.titre);
+  $('#choisis-label').textContent = `Mon ${H.moments[m].nom.toLowerCase()} :`;
+  [0, 1].forEach(k => {
+    const c = $('#case-' + k);
+    c.className = 'case' + (ids[k] ? ' pleine' : '');
+    c.innerHTML = ids[k] ? svgDe(ids[k]) : '';
+  });
+
+  const e = $('#encart');
+  if (etat.encart) {
+    e.classList.add('ouvert');
+    const dernier = ids[ids.length - 1];
+    $('#encart-titre').textContent = ids.length === 2 ? 'Tu as choisi deux motifs' : `Tu as choisi : ${MOTIFS[dernier].court}`;
+    $('#encart-rappel').innerHTML = ids.map(x => `<span>${svgDe(x)}</span>`).join('');
+    $('#encart-options').innerHTML = etat.encart.options
+      .map((o, k) => `<div class="option ${k === etat.encart.focus ? 'focus' : ''}">${o.label}</div>`).join('');
+  } else e.classList.remove('ouvert');
+}
+function creerEncart() {
+  const m = etat.moment, options = [];
+  if (etat.choix[m].length < 2) options.push({ id: 'encore', label: 'Encore un motif' });
+  options.push({ id: 'suite', label: m < 2 ? 'Continuer' : 'Voir mon histoire' });
+  return { options, focus: options.length - 1 };
+}
+function allerMoment(m, { retour = false } = {}) {
+  etat.vue = 'moment';
+  etat.moment = m;
+  if (!etat.dejaVu[m]) { etat.index[m] = departMoment(m); etat.dejaVu[m] = true; }
+  etat.encart = etat.choix[m].length ? creerEncart() : null;
+  montrer('moment');
+  afficherMoment();
+  const q = H.moments[m].question;
+  if (etat.encart) dire(retour ? `${q} ${etat.encart.options.map(o => o.label).join(', ou ')} ?` : q);
+  else dire(`${q} ${MOTIFS[ORDRE[etat.index[m]]].court}.`);
+}
+function momentSuivant() {
+  if (etat.moment < 2) allerMoment(etat.moment + 1);
+  else allerResultat();
+}
+
+/* ===================== Écran : résultat ===================== */
+function afficherResultat() {
+  const phrases = resume(etat.choix);
+  $('#resume').innerHTML = phrases.map(p => `<p>${p}</p>`).join('');
+  $('#menu').innerHTML = MENU.map((it, k) => {
+    const cl = [k === etat.focusMenu ? 'focus' : '', it.type === 'mise' && it.i === etat.mise ? 'choisie' : ''].join(' ');
+    return `<div class="item ${cl}"><span class="ico">${it.ico}</span>${it.nom}</div>`;
+  }).join('');
+  dessinerCarte($('#apercu').getContext('2d'), MISES[etat.mise].id, etat.choix);
+}
+function allerResultat() {
+  etat.vue = 'resultat';
+  etat.encart = null;
+  etat.focusMenu = 3; // « Écouter mon histoire »
+  montrer('resultat');
+  pret.then(afficherResultat);
+  dire('Voici ton histoire ! Tu peux l’écouter, l’enregistrer ou l’imprimer.');
+}
+
+/* ===================== Navigation ===================== */
+function montrer(v) {
+  document.querySelectorAll('.vue').forEach(s => s.classList.toggle('active', s.id === 'v-' + v));
+}
+function recommencer() {
+  taire();
+  Object.assign(etat, { vue: 'accueil', moment: 0, choix: [[], [], []], index: [0, 0, 0], dejaVu: [false, false, false], encart: null, mise: 0, focusMenu: 0, bloque: false });
+  montrer('accueil');
+}
+
+function action(nom) {
+  reveil();
+  if (nom === 'recommencer') { recommencer(); dire('On recommence !'); return; }
+  if (etat.bloque) return;
+
+  if (etat.vue === 'accueil') {
+    if (nom === 'choisir') allerMoment(0);
+    return;
+  }
+
+  if (etat.vue === 'moment') {
+    const m = etat.moment, ids = etat.choix[m];
+    if (etat.encart) {
+      const e = etat.encart;
+      if (nom === 'precedent' || nom === 'suivant') {
+        e.focus = (e.focus + (nom === 'suivant' ? 1 : -1) + e.options.length) % e.options.length;
+        afficherMoment(); dire(e.options[e.focus].label);
+      } else if (nom === 'choisir') {
+        const o = e.options[e.focus];
+        etat.encart = null;
+        if (o.id === 'encore') { afficherMoment(); dire(`Choisis un autre motif. ${MOTIFS[ORDRE[etat.index[m]]].court}.`); }
+        else momentSuivant();
+      } else if (nom === 'retour') {
+        ids.pop(); etat.encart = null; afficherMoment(); dire(`Choisis un motif. ${MOTIFS[ORDRE[etat.index[m]]].court}.`);
+      }
+      return;
+    }
+    if (nom === 'precedent' || nom === 'suivant') {
+      const d = nom === 'suivant' ? 1 : -1;
+      etat.index[m] = (etat.index[m] + d + ORDRE.length) % ORDRE.length;
+      afficherMoment(d);
+      dire(MOTIFS[ORDRE[etat.index[m]]].court, CONFIG.voix.delaiMs);
+    } else if (nom === 'choisir') {
+      const id = ORDRE[etat.index[m]];
+      if (ids.includes(id)) {
+        const g = $('#t-courant'); g.classList.remove('refus'); void g.offsetWidth; g.classList.add('refus');
+        dire('Tu l’as déjà choisi.');
+        return;
+      }
+      ids.push(id);
+      if (ids.length === 2) {
+        afficherMoment();
+        dire(MOTIFS[id].court);
+        etat.bloque = true;
+        setTimeout(() => { etat.bloque = false; if (etat.vue === 'moment' && etat.moment === m) momentSuivant(); }, CONFIG.delaiAuto2eMotifMs);
+      } else {
+        etat.encart = creerEncart();
+        afficherMoment();
+        dire(`${MOTIFS[id].court}. Encore un motif, ou continuer ?`);
+      }
+    } else if (nom === 'retour') {
+      if (ids.length) { ids.pop(); afficherMoment(); dire('Motif retiré.'); }
+      else if (m > 0) allerMoment(m - 1, { retour: true });
+      else { recommencer(); }
+    }
+    return;
+  }
+
+  if (etat.vue === 'resultat') {
+    if (nom === 'precedent' || nom === 'suivant') {
+      etat.focusMenu = (etat.focusMenu + (nom === 'suivant' ? 1 : -1) + MENU.length) % MENU.length;
+      const it = MENU[etat.focusMenu];
+      if (it.type === 'mise') etat.mise = it.i;
+      afficherResultat();
+      dire(it.nom);
+    } else if (nom === 'choisir') {
+      const it = MENU[etat.focusMenu];
+      if (it.type === 'mise') { etat.mise = it.i; afficherResultat(); dire(`Carte ${it.nom}`); }
+      else if (it.type === 'ecouter') dire(['Mon histoire.', ...resume(etat.choix)].join(' '));
+      else if (it.type === 'png') enregistrerPNG();
+      else if (it.type === 'imprimer') imprimer();
+    } else if (nom === 'retour') {
+      allerMoment(2, { retour: true });
+    }
+  }
+}
+window.borne = { action, etat, CONFIG };
+
+/* ===================== Entrées : clavier, souris, appui long ===================== */
+const TOUCHES = {};
+for (const [nom, ks] of Object.entries(CONFIG.touches)) ks.forEach(k => { TOUCHES[k] = nom; });
+const boutonDe = nom => document.querySelector(`.bouton[data-action="${nom}"]`);
+
+function allumer(nom) {
+  const b = boutonDe(nom); if (!b) return;
+  b.classList.add('allume'); setTimeout(() => b.classList.remove('allume'), 160);
+}
+let minuteurLong = null, longFait = false, retourEnCours = false;
+function debutRetour() {
+  if (retourEnCours) return;
+  retourEnCours = true; longFait = false;
+  const b = boutonDe('retour'); b.classList.add('charge', 'allume');
+  minuteurLong = setTimeout(() => { longFait = true; action('recommencer'); }, CONFIG.appuiLongMs);
+}
+function finRetour() {
+  if (!retourEnCours) return;
+  retourEnCours = false;
+  clearTimeout(minuteurLong);
+  const b = boutonDe('retour'); b.classList.remove('charge', 'allume');
+  if (!longFait) action('retour');
+}
+
+document.addEventListener('keydown', e => {
+  const nom = TOUCHES[e.key];
+  if (!nom) return;
+  e.preventDefault();
+  if (nom === 'retour') { if (!e.repeat) debutRetour(); return; }
+  if (e.repeat && nom === 'choisir') return;
+  allumer(nom); action(nom);
+});
+document.addEventListener('keyup', e => { if (TOUCHES[e.key] === 'retour') finRetour(); });
+
+document.querySelectorAll('.bouton').forEach(b => {
+  const nom = b.dataset.action;
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (nom === 'retour') debutRetour(); else { allumer(nom); action(nom); }
+  });
+  if (nom === 'retour') ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, finRetour));
+  b.addEventListener('keydown', e => e.preventDefault()); // le clavier passe par document
+});
+document.documentElement.style.setProperty('--long', CONFIG.appuiLongMs + 'ms');
+
+let minuteurVeille = null;
+function reveil() {
+  clearTimeout(minuteurVeille);
+  minuteurVeille = setTimeout(() => { if (etat.vue !== 'accueil') recommencer(); }, CONFIG.veilleMs);
+}
+
+/* ===================== Mise à l'échelle de la borne ===================== */
+function ajuster() {
+  const cadre = 22 * 2, pupitre = 150, marge = 40;
+  const l = Math.min(window.innerWidth - marge - cadre, (window.innerHeight - pupitre - marge - cadre) * 4 / 3);
+  const largeur = Math.max(320, l);
+  const ecran = $('#ecran');
+  ecran.style.width = largeur + 'px';
+  ecran.style.height = largeur * 3 / 4 + 'px';
+  $('#contenu').style.transform = `scale(${largeur / 1024})`;
+  document.documentElement.style.setProperty('--largeur-pupitre', (largeur + cadre + 60) + 'px');
+}
+window.addEventListener('resize', ajuster);
+
+/* =====================================================================
+   LA CARTE (canvas 1240 × 1748 = A6 à 300 dpi)
+   Sert à l'aperçu, au PNG et à l'impression.
+   ===================================================================== */
+const CARTE = { L: 1240, H: 1748 };
+const IMAGES = { brun: {}, creme: {} };
+function chargerImages() {
+  const attentes = [];
+  for (const [nomC, coul] of [['brun', COULEURS.brun], ['creme', COULEURS.creme]]) {
+    for (const id of Object.keys(MOTIFS)) {
+      const svg = svgDe(id).replace(/currentColor/g, coul);
+      const img = new Image();
+      attentes.push(new Promise(ok => { img.onload = ok; img.onerror = () => { console.warn('SVG illisible', id); ok(); }; }));
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      IMAGES[nomC][id] = img;
+    }
+  }
+  return Promise.all(attentes);
+}
+const pret = chargerImages();
+
+function lignes(ctx, texte, largeurMax) {
+  const mots = texte.split(' '), res = [];
+  let l = '';
+  for (const m of mots) {
+    const essai = l ? l + ' ' + m : m;
+    if (ctx.measureText(essai).width > largeurMax && l) { res.push(l); l = m; } else l = essai;
+  }
+  if (l) res.push(l);
+  return res;
+}
+function rectArrondi(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function motif(ctx, id, x, y, t, couleur = 'brun') {
+  const img = IMAGES[couleur][id];
+  if (img && img.complete && img.naturalWidth !== 0) ctx.drawImage(img, x, y, t, t);
+}
+
+function dessinerCarte(ctx, mise, choix) {
+  const { L, H: HC } = CARTE;
+  ctx.save();
+  ctx.clearRect(0, 0, L, HC);
+  // Cadre
+  ctx.fillStyle = COULEURS.brun; ctx.fillRect(0, 0, L, HC);
+  ctx.fillStyle = COULEURS.creme; ctx.fillRect(34, 34, L - 68, HC - 68);
+  ctx.strokeStyle = COULEURS.ocre; ctx.lineWidth = 4; ctx.strokeRect(54, 54, L - 108, HC - 108);
+
+  // Titre
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = COULEURS.brun; ctx.font = `800 92px ${POLICE}`;
+  ctx.fillText('Mon histoire', L / 2, 170);
+  ctx.fillStyle = COULEURS.terre; ctx.font = `500 34px ${POLICE}`;
+  ctx.fillText('racontée avec les motifs bogolan', L / 2, 222);
+
+  // Composition
+  const zone = { x: 96, y: 262, w: L - 192, h: 640 };
+  ({ bande: compoBande, triptyque: compoTriptyque, medaillon: compoMedaillon })[mise](ctx, zone, choix);
+
+  // Résumé
+  let y = zone.y + zone.h + 70;
+  ctx.textAlign = 'left'; ctx.fillStyle = COULEURS.brun; ctx.font = `600 38px ${POLICE}`;
+  for (const p of resume(choix)) {
+    for (const l of lignes(ctx, p, zone.w)) { ctx.fillText(l, zone.x, y); y += 50; }
+    y += 12;
+  }
+
+  // Légende
+  const tous = choix.flat();
+  y += 8;
+  ctx.strokeStyle = COULEURS.ocre; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(zone.x, y - 30); ctx.lineTo(zone.x + zone.w, y - 30); ctx.stroke();
+  ctx.fillStyle = COULEURS.ocre; ctx.font = `800 24px ${POLICE}`;
+  ctx.fillText('LES MOTIFS DE MON HISTOIRE', zone.x, y + 4);
+  y += 26;
+  const rangs = Math.ceil(tous.length / 2);
+  const bas = HC - 110;
+  const hRang = Math.min(104, (bas - y) / rangs);
+  const col = (zone.w - 30) / 2;
+  const t = Math.max(40, hRang - 22);
+  tous.forEach((id, k) => {
+    const mot = MOTIFS[id];
+    const cx = zone.x + (k % 2) * (col + 30), cy = y + Math.floor(k / 2) * hRang + 10;
+    ctx.fillStyle = COULEURS.creme2; rectArrondi(ctx, cx, cy, t, t, 10); ctx.fill();
+    motif(ctx, id, cx + t * 0.14, cy + t * 0.14, t * 0.72);
+    const tx = cx + t + 16, lw = col - t - 16;
+    ctx.fillStyle = COULEURS.brun; ctx.font = `800 26px ${POLICE}`;
+    ctx.fillText(lignes(ctx, mot.titre, lw)[0], tx, cy + 26);
+    ctx.fillStyle = COULEURS.terre; ctx.font = `500 21px ${POLICE}`;
+    let sens = mot.sens.map(s => s.texte).join(' · ');
+    if (!mot.nom && mot.traduction) sens += ` · « ${mot.traduction} »`;
+    lignes(ctx, sens, lw).slice(0, Math.max(1, Math.floor((hRang - 40) / 25))).forEach((l, j) => ctx.fillText(l, tx, cy + 54 + j * 25));
+  });
+
+  // Pied
+  ctx.textAlign = 'center'; ctx.fillStyle = COULEURS.terre; ctx.font = `500 22px ${POLICE}`;
+  ctx.fillText('Raconter avec les motifs · bogolan du Mali', L / 2, HC - 74);
+  ctx.restore();
+}
+
+function etiquette(ctx, texte, x, y, fond, encre) {
+  ctx.font = `800 26px ${POLICE}`;
+  const w = ctx.measureText(texte).width + 30;
+  ctx.fillStyle = fond; rectArrondi(ctx, x, y, w, 38, 19); ctx.fill();
+  ctx.fillStyle = encre; ctx.textAlign = 'left'; ctx.fillText(texte, x + 15, y + 28);
+}
+
+// A. Bande de tissu : trois bandes sombres, motifs crème en pavage.
+function compoBande(ctx, z, choix) {
+  const ecart = 22, hB = (z.h - 2 * ecart) / 3;
+  choix.forEach((ids, i) => {
+    const y = z.y + i * (hB + ecart);
+    ctx.fillStyle = COULEURS.brun; ctx.fillRect(z.x, y, z.w, hB);
+    if (i > 0) {
+      ctx.strokeStyle = COULEURS.ocre; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(z.x, y - ecart / 2); ctx.lineTo(z.x + z.w, y - ecart / 2); ctx.stroke();
+    }
+    const t = hB - 62, g = 16;
+    const n = Math.max(1, Math.floor((z.w - 40 + g) / (t + g)));
+    const x0 = z.x + (z.w - (n * t + (n - 1) * g)) / 2;
+    for (let k = 0; k < n; k++) motif(ctx, ids[k % ids.length], x0 + k * (t + g), y + 48, t, 'creme');
+    etiquette(ctx, H.moments[i].nom, z.x + 12, y + 6, COULEURS.ocre, COULEURS.brun);
+  });
+}
+
+// B. Triptyque : trois cases côte à côte.
+function compoTriptyque(ctx, z, choix) {
+  const ecart = 30, w = (z.w - 2 * ecart) / 3;
+  choix.forEach((ids, i) => {
+    const x = z.x + i * (w + ecart);
+    ctx.fillStyle = COULEURS.creme2; rectArrondi(ctx, x, z.y, w, z.h, 22); ctx.fill();
+    ctx.strokeStyle = COULEURS.brun; ctx.lineWidth = 6; ctx.stroke();
+    // numéro
+    ctx.fillStyle = COULEURS.ocre; ctx.beginPath(); ctx.arc(x + 40, z.y + 40, 24, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = COULEURS.brun; ctx.font = `800 28px ${POLICE}`; ctx.textAlign = 'center';
+    ctx.fillText(String(i + 1), x + 40, z.y + 50);
+    // motifs
+    const haut = z.y + 80, dispo = z.h - 80 - 90, pad = 26;
+    if (ids.length === 1) {
+      const t = Math.min(w - 2 * pad, dispo);
+      motif(ctx, ids[0], x + (w - t) / 2, haut + (dispo - t) / 2, t);
+    } else {
+      const t = Math.min(w - 2 * pad, (dispo - 24) / 2);
+      ids.forEach((id, k) => motif(ctx, id, x + (w - t) / 2, haut + (dispo - 2 * t - 24) / 2 + k * (t + 24), t));
+    }
+    ctx.fillStyle = COULEURS.brun; ctx.font = `800 38px ${POLICE}`; ctx.textAlign = 'center';
+    ctx.fillText(H.moments[i].nom, x + w / 2, z.y + z.h - 36);
+    // flèche vers la case suivante
+    if (i < 2) {
+      const fx = x + w + ecart / 2, fy = z.y + z.h / 2;
+      ctx.fillStyle = COULEURS.ocre; ctx.beginPath();
+      ctx.moveTo(fx - 9, fy - 16); ctx.lineTo(fx + 11, fy); ctx.lineTo(fx - 9, fy + 16); ctx.closePath(); ctx.fill();
+    }
+  });
+  ctx.textAlign = 'left';
+}
+
+// C. Médaillon : motifs en cercle, du début (en haut) à la fin, bordure en dents de scie.
+function compoMedaillon(ctx, z, choix) {
+  const tous = choix.flatMap((ids, i) => ids.map(id => ({ id, i })));
+  const cx = z.x + z.w / 2, cy = z.y + z.h / 2, R = z.h / 2 - 4;
+  ctx.fillStyle = COULEURS.brun; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = COULEURS.creme; ctx.beginPath(); ctx.arc(cx, cy, R - 30, 0, Math.PI * 2); ctx.fill();
+  // dents de scie
+  const N = 56, r1 = R - 31, r2 = R - 58;
+  ctx.fillStyle = COULEURS.brun;
+  for (let k = 0; k < N; k++) {
+    const a0 = (k / N) * Math.PI * 2, a1 = ((k + 1) / N) * Math.PI * 2, am = (a0 + a1) / 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + r1 * Math.cos(a0), cy + r1 * Math.sin(a0));
+    ctx.lineTo(cx + r2 * Math.cos(am), cy + r2 * Math.sin(am));
+    ctx.lineTo(cx + r1 * Math.cos(a1), cy + r1 * Math.sin(a1));
+    ctx.closePath(); ctx.fill();
+  }
+  // centre
+  const rc = 80;
+  ctx.fillStyle = COULEURS.ocre; ctx.beginPath(); ctx.arc(cx, cy, rc, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = COULEURS.brun; ctx.textAlign = 'center'; ctx.font = `800 32px ${POLICE}`;
+  ctx.fillText('mon', cx, cy - 4); ctx.fillText('histoire', cx, cy + 32);
+  // motifs autour, dans le sens des aiguilles d'une montre
+  // motifs autour, dans le sens des aiguilles d'une montre ; taille selon leur nombre
+  const n = tous.length, rm = (r2 - 14 + rc + 14) / 2;
+  const t = Math.min(150, (r2 - rc - 40), (2 * Math.PI * rm / n) * 0.72);
+  tous.forEach(({ id }, k) => {
+    const a = -Math.PI / 2 + (k / n) * Math.PI * 2;
+    const x = cx + rm * Math.cos(a), y = cy + rm * Math.sin(a);
+    motif(ctx, id, x - t / 2, y - t / 2, t);
+  });
+  // repère du départ : triangle ocre posé sur l'anneau, au-dessus du premier motif
+  const yT = cy - R + 2;
+  ctx.fillStyle = COULEURS.ocre; ctx.beginPath();
+  ctx.moveTo(cx - 15, yT); ctx.lineTo(cx + 15, yT); ctx.lineTo(cx, yT + 24); ctx.closePath(); ctx.fill();
+  ctx.textAlign = 'left';
+}
+
+/* ===================== Emporter : PNG et impression ===================== */
+function message(t) {
+  const m = $('#message'); m.textContent = t; m.classList.add('visible');
+  clearTimeout(message.min); message.min = setTimeout(() => m.classList.remove('visible'), 2200);
+}
+function enregistrerPNG() {
+  const c = $('#apercu');
+  c.toBlob(b => {
+    if (!b) { message('Impossible d’enregistrer l’image'); return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = 'mon-histoire-bogolan.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    window.__dernierPNG = b.size;
+    message('Image enregistrée !'); dire('Ton image est enregistrée.');
+  }, 'image/png');
+}
+function imprimer() {
+  const img = $('#carte-impression img');
+  img.onload = () => { message('Impression…'); dire('J’imprime ta carte.'); setTimeout(() => window.print(), 50); };
+  img.src = $('#apercu').toDataURL('image/png');
+}
+(function stylePage() {
+  const s = document.createElement('style');
+  s.textContent = `@page { size: ${CONFIG.formatImpression} portrait; margin: 0; }`;
+  document.head.appendChild(s);
+})();
+
+/* ===================== Démarrage ===================== */
+remplirFrises();
+ajuster();
+montrer('accueil');
+reveil();
+</script>
+</body>
+</html>

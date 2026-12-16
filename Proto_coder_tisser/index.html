@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coder comme on tisse — motifs bogolan fil par fil</title>
+<style>
+  :root {
+    --creme: #F1E6CF;
+    --creme-2: #E6D6B5;
+    --brun: #2B1D14;
+    --ocre: #B8742A;
+    --ocre-clair: #E3A552;
+    --terre: #7A4A26;
+    --fond: #17100B;
+    --panneau: #21170F;
+    --trait: #3D2A1C;
+    --discret: #B9A78A;
+    --police: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: radial-gradient(ellipse at 50% 0%, #2a1c12 0%, var(--fond) 60%) fixed;
+    color: var(--creme);
+    font: 14px/1.45 var(--police);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--ocre-clair); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  header {
+    display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap;
+    padding: 18px 24px 10px;
+  }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: .02em; }
+  header h1 span { color: var(--ocre-clair); }
+  header p { margin: 0; color: var(--discret); max-width: 70ch; }
+  header kbd, .aide kbd {
+    font: 12px var(--mono); background: var(--trait); border-radius: 4px; padding: 1px 5px; color: var(--creme);
+  }
+
+  .atelier {
+    display: grid;
+    grid-template-columns: minmax(270px, 320px) minmax(420px, 1fr) minmax(360px, 460px);
+    gap: 16px; padding: 8px 24px 16px; align-items: start;
+  }
+  @media (max-width: 1240px) {
+    .atelier { grid-template-columns: minmax(270px, 340px) 1fr; }
+    #code { grid-column: 1 / -1; }
+  }
+  @media (max-width: 820px) { .atelier { grid-template-columns: 1fr; } }
+
+  .panneau {
+    background: var(--panneau); border: 1px solid var(--trait); border-radius: 12px; padding: 14px 16px 16px;
+  }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .09em; color: var(--ocre-clair); margin: 0 0 8px; }
+  h2 .n { display: inline-block; width: 20px; height: 20px; line-height: 20px; text-align: center; border-radius: 50%; background: var(--ocre); color: var(--brun); margin-right: 6px; font-size: 12px; }
+  h3 { font-size: 12px; color: var(--discret); font-weight: 600; margin: 12px 0 6px; text-transform: uppercase; letter-spacing: .06em; }
+  .bloc + .bloc { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--trait); }
+  .note { color: var(--discret); font-size: 12.5px; margin: 6px 0 0; }
+
+  /* boutons */
+  .btn {
+    background: transparent; border: 1px solid #5a4230; color: var(--creme); border-radius: 8px;
+    padding: 6px 11px; cursor: pointer; line-height: 1.2;
+  }
+  .btn:hover { border-color: var(--ocre); }
+  .btn.principal { background: var(--ocre); border-color: var(--ocre); color: var(--brun); font-weight: 700; }
+  .btn.principal:hover { background: var(--ocre-clair); }
+  .btn[aria-pressed="true"] { background: var(--creme); color: var(--brun); border-color: var(--creme); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.petit { padding: 2px 7px; font-size: 12px; border-radius: 6px; }
+  .groupe { display: inline-flex; }
+  .groupe .btn { border-radius: 0; }
+  .groupe .btn:first-child { border-radius: 8px 0 0 8px; }
+  .groupe .btn:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+
+  /* bibliothèque */
+  .biblio { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .vignette {
+    aspect-ratio: 1; padding: 5px; border-radius: 6px; border: 2px solid transparent;
+    background: var(--creme); color: var(--brun); cursor: pointer; display: grid; place-items: center;
+  }
+  .vignette svg { width: 100%; height: 100%; display: block; }
+  .vignette:hover { border-color: var(--ocre); }
+  .vignette[aria-pressed="true"] { border-color: var(--ocre-clair); box-shadow: 0 0 0 2px var(--ocre-clair); }
+  .vignette.cree { background: var(--creme-2); }
+  .selection { display: grid; grid-template-columns: 64px 64px 1fr; gap: 8px; align-items: center; margin-top: 10px; }
+  .selection .dessin, .selection canvas { width: 64px; height: 64px; border-radius: 6px; background: var(--creme); color: var(--brun); display: block; }
+  .selection .dessin { padding: 4px; }
+  .selection .dessin svg { width: 100%; height: 100%; display: block; }
+  .selection .nom { font-weight: 700; }
+  .selection .trad { color: var(--discret); font-size: 12.5px; }
+  .ajouts { display: flex; gap: 6px; margin-top: 8px; }
+  .ajouts .btn { flex: 1; }
+
+  /* listes chaîne / trame */
+  .suite { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; min-height: 10px; }
+  .suite li {
+    display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center;
+    background: #2b1f15; border-radius: 6px; padding: 3px 4px 3px 4px;
+  }
+  .suite li .mini { width: 26px; height: 26px; background: var(--creme); color: var(--brun); border-radius: 4px; padding: 2px; }
+  .suite li .mini svg { width: 100%; height: 100%; display: block; }
+  .suite li .lbl { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .suite li .act { display: flex; gap: 2px; }
+  .suite .vide { color: var(--discret); font-size: 12.5px; padding: 4px; background: none; display: block; }
+  .reglages { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; margin-top: 8px; font-size: 13px; }
+  .reglages select { background: #2b1f15; border: 1px solid #5a4230; border-radius: 6px; padding: 2px 6px; }
+  .reglages input[type=range] { width: 100%; accent-color: var(--ocre); }
+  .reglages .val { font-family: var(--mono); font-size: 12px; color: var(--discret); white-space: nowrap; min-width: 52px; }
+  .reglages input[type=checkbox] { accent-color: var(--ocre); width: 16px; height: 16px; }
+
+  /* règles */
+  .regles { display: flex; flex-direction: column; gap: 6px; border: 0; padding: 0; margin: 0; }
+  .regle { display: grid; grid-template-columns: 18px 1fr; gap: 6px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--trait); cursor: pointer; }
+  .regle:has(input:checked) { border-color: var(--ocre); background: #2e2116; }
+  .regle input { accent-color: var(--ocre); margin-top: 3px; }
+  .regle b { display: block; }
+  .regle code { font: 11.5px var(--mono); color: var(--ocre-clair); }
+  .regle small { display: block; color: var(--discret); font-size: 12px; }
+
+  /* métier */
+  #metier { display: flex; flex-direction: column; align-items: stretch; }
+  .barre { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .barre .espace { flex: 1; }
+  .cadre-metier {
+    align-self: center; padding: 0; border-radius: 10px;
+    background: linear-gradient(#1c130c, #120c08);
+    box-shadow: inset 0 0 0 1px #3a281b, 0 18px 40px rgba(0,0,0,.45);
+    max-width: 100%; overflow: auto;
+  }
+  #toile { display: block; cursor: crosshair; touch-action: none; }
+  #toile:focus-visible { outline-offset: -3px; }
+  .lecture { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
+  #survol { font-family: var(--mono); font-size: 12px; color: var(--ocre-clair); min-height: 1.4em; }
+  #infos { color: var(--discret); }
+
+  /* plan */
+  .legende-plan { font-size: 12px; color: var(--discret); margin: 0 0 6px; }
+  .legende-plan b { color: var(--creme); font-weight: 600; }
+  .cadre-plan { background: var(--creme); border-radius: 8px; padding: 8px; overflow: auto; max-height: 52vh; }
+  #plan { display: block; cursor: pointer; }
+  #lames { margin: 8px 0 0; font-size: 12.5px; }
+  #lames b { color: var(--ocre-clair); }
+  #notation {
+    width: 100%; min-height: 300px; resize: vertical; background: var(--creme); color: var(--brun);
+    border: 2px solid transparent; border-radius: 8px; padding: 10px 12px; font: 12.5px/1.55 var(--mono); tab-size: 2;
+    white-space: pre; overflow: auto;
+  }
+  #notation.erreur { border-color: #d0553f; }
+  #etat-notation { font-size: 12.5px; margin: 6px 0 0; min-height: 1.4em; color: var(--discret); }
+  #erreurs { list-style: none; margin: 4px 0 0; padding: 0; font: 12px var(--mono); color: #ffb3a1; }
+  .exports { display: flex; flex-wrap: wrap; gap: 6px; }
+  .enregistrer { display: flex; gap: 6px; margin-top: 10px; }
+  .enregistrer input { flex: 1; min-width: 0; background: #2b1f15; border: 1px solid #5a4230; border-radius: 8px; padding: 5px 9px; }
+
+  /* galerie */
+  #galerie { margin: 0 24px 28px; }
+  .cartes { display: flex; gap: 10px; flex-wrap: wrap; }
+  .carte { width: 150px; background: #2b1f15; border-radius: 10px; padding: 8px; }
+  .carte .apercu { width: 134px; height: 134px; background: var(--creme); color: var(--brun); border-radius: 6px; display: block; }
+  .carte .apercu svg { width: 100%; height: 100%; display: block; }
+  .carte input { width: 100%; margin-top: 6px; background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 2px 4px; font-weight: 600; }
+  .carte input:hover, .carte input:focus { border-color: #5a4230; }
+  .carte .meta { font-size: 11.5px; color: var(--discret); padding: 0 4px; }
+  .carte .act { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+  .galerie-vide { color: var(--discret); }
+
+  footer { padding: 0 24px 24px; color: #8d7c63; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Coder comme on <span>tisse</span></h1>
+  <p>Un nouveau motif naît du croisement de deux motifs bogolan : l’un porté par la chaîne (fils verticaux), l’autre par la trame (fils horizontaux). Chaque case se lit : la chaîne passe dessus, ou la trame.</p>
+  <p class="aide">Raccourcis : <kbd>T</kbd> tisser · <kbd>V</kbd> changer de vue · <kbd>⌘/Ctrl Z</kbd> annuler · dans le tissu : flèches, <kbd>Espace</kbd> inverser</p>
+</header>
+
+<main class="atelier">
+  <!-- ============ 1. Choix ============ -->
+  <section id="choix" class="panneau" aria-labelledby="t-choix">
+    <div class="bloc">
+      <h2 id="t-choix"><span class="n">1</span>Les motifs</h2>
+      <div id="biblio" class="biblio" aria-label="Alphabet bogolan"></div>
+      <h3 id="t-mes" hidden>Mes motifs</h3>
+      <div id="biblio-mes" class="biblio" aria-labelledby="t-mes"></div>
+      <div class="selection" aria-live="polite">
+        <div class="dessin" id="sel-dessin" title="Le dessin d’origine (prototype 1)"></div>
+        <canvas id="sel-grille" width="64" height="64" title="Converti en grille de fils 16 × 16"></canvas>
+        <div><div class="nom" id="sel-nom"></div><div class="trad" id="sel-trad"></div></div>
+      </div>
+      <div class="ajouts">
+        <button class="btn" id="ajout-chaine" type="button">+ à la chaîne</button>
+        <button class="btn" id="ajout-trame" type="button">+ à la trame</button>
+      </div>
+    </div>
+
+    <div class="bloc">
+      <h2><span class="n">2</span>Chaîne <small style="text-transform:none;letter-spacing:0;color:var(--discret)">· fils verticaux, de gauche à droite</small></h2>
+      <ol id="suite-chaine" class="suite" aria-label="Motifs de la chaîne"></ol>
+      <div class="reglages" data-axe="chaine"></div>
+      <h2 style="margin-top:16px">Trame <small style="text-transform:none;letter-spacing:0;color:var(--discret)">· fils horizontaux, de haut en bas</small></h2>
+      <ol id="suite-trame" class="suite" aria-label="Motifs de la trame"></ol>
+      <div class="reglages" data-axe="trame"></div>
+    </div>
+
+    <div class="bloc">
+      <h2><span class="n">3</span>Règle de croisement</h2>
+      <fieldset class="regles" id="regles"><legend class="sr">Règle de croisement</legend></fieldset>
+      <p class="note">C = le motif de chaîne est présent sur la case, T = celui de trame.</p>
+    </div>
+  </section>
+
+  <!-- ============ Le métier ============ -->
+  <section id="metier" class="panneau" aria-labelledby="t-metier">
+    <h2 id="t-metier" class="sr">Le tissu</h2>
+    <div class="barre">
+      <button class="btn principal" id="tisser" type="button">▶ Tisser</button>
+      <div class="groupe" role="group" aria-label="Vue">
+        <button class="btn" id="vue-fils" type="button" aria-pressed="true">Fils</button>
+        <button class="btn" id="vue-plat" type="button" aria-pressed="false">À plat</button>
+      </div>
+      <span class="espace"></span>
+      <button class="btn" id="annuler" type="button" title="⌘/Ctrl Z">↶ Annuler</button>
+      <button class="btn" id="effacer" type="button">Effacer les retouches</button>
+    </div>
+    <div class="cadre-metier">
+      <canvas id="toile" tabindex="0" role="application"
+        aria-roledescription="tissu"
+        aria-label="Tissu. Flèches pour aller de case en case, Espace ou Entrée pour inverser dessus et dessous."
+        aria-describedby="infos"></canvas>
+    </div>
+    <div class="lecture">
+      <span id="survol" aria-hidden="true"></span>
+      <span id="infos"></span>
+    </div>
+    <p class="note">Cliquez (ou glissez) sur le tissu pour faire passer un fil dessus ou dessous. Sous le tissu, les fils de chaîne partent vers le fond du métier en passant par leurs lames.</p>
+  </section>
+
+  <!-- ============ Le code ============ -->
+  <section id="code" class="panneau" aria-labelledby="t-plan">
+    <div class="bloc">
+      <h2 id="t-plan"><span class="n">4</span>Le plan de tissage</h2>
+      <p class="legende-plan"><b>enfilage</b> en haut (une ligne par lame, la lame 1 en bas) · <b>armure</b> dans le coin · <b>marchage</b> à droite (une colonne par pédale) · <b>tissu</b> (le drawdown) en bas à gauche. Tout se clique ; la ligne et la colonne claires servent à ajouter une lame ou une pédale.</p>
+      <div class="cadre-plan"><canvas id="plan" aria-label="Plan de tissage. La même information est modifiable au clavier dans la notation ci-dessous."></canvas></div>
+      <p id="lames"></p>
+    </div>
+    <div class="bloc">
+      <h2><label for="notation"><span class="n">5</span>La notation</label></h2>
+      <textarea id="notation" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="etat-notation erreurs"></textarea>
+      <p id="etat-notation" aria-live="polite"></p>
+      <ul id="erreurs"></ul>
+    </div>
+    <div class="bloc">
+      <h2>Exporter</h2>
+      <div class="exports">
+        <button class="btn" id="exp-svg" type="button">SVG 100 × 100</button>
+        <button class="btn" id="exp-png" type="button">PNG</button>
+        <button class="btn" id="exp-txt" type="button">Notation .txt</button>
+        <button class="btn" id="exp-json" type="button">Notation .json</button>
+      </div>
+      <p class="note" id="note-carre" hidden>Le tissu n’est pas carré : dans le SVG 100 × 100, les cases seront étirées.</p>
+      <div class="enregistrer">
+        <label class="sr" for="nom-motif">Nom du nouveau motif</label>
+        <input id="nom-motif" placeholder="Nom du motif">
+        <button class="btn principal" id="ajout-galerie" type="button">Ajouter à la galerie</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section id="galerie" class="panneau" aria-labelledby="t-galerie">
+  <h2 id="t-galerie">Motifs créés</h2>
+  <div class="cartes" id="cartes"></div>
+</section>
+
+<footer>Motifs : alphabet bogolan du prototype 1 (redessinés bord à bord). Chaque motif est converti en grille de 16 × 16 fils. La conversion se vérifie dans <a href="test.html" style="color:inherit">test.html</a>.</footer>
+
+<div id="annonce" class="sr" aria-live="polite"></div>
+
+<script src="motifs.js"></script>
+<script src="tissage.js"></script>
+<script>
+'use strict';
+const T = window.Tissage;
+const $ = (s) => document.querySelector(s);
+const CLE_GALERIE = 'coder-comme-on-tisse/galerie';
+const CLE_ETAT = 'coder-comme-on-tisse/etat';
+const COUL = {
+  creme: '#F1E6CF', creme2: '#E6D6B5', brun: '#2B1D14', ocre: '#B8742A', ocreClair: '#E3A552', terre: '#7A4A26',
+  vide: '#120C08', chaineNue: '#4A3324',
+};
+
+// =====================================================================
+//  Les motifs : alphabet bogolan + motifs créés
+// =====================================================================
+const MOTIFS = new Map();
+for (const m of BOGOLAN.motifs) {
+  MOTIFS.set(m.id, {
+    // certains motifs (source web) n'ont pas de nom bambara : on prend leur sens
+    id: m.id, nom: m.nom || (m.sens[0] && m.sens[0].texte) || m.id,
+    traduction: m.nom ? (m.traduction || m.forme || '') : `${m.traduction ? m.traduction + ' · ' : ''}nom bambara non renseigné`,
+    svg: m.svg, cree: false,
+    grille: T.rasteriser(m.svg, { seuil: T.SEUILS_PAR_MOTIF[m.id] || T.SEUIL }),
+  });
+}
+const grilleDe = (id) => (MOTIFS.has(id) ? MOTIFS.get(id).grille : null);
+
+let galerie = [];
+function lireStockage(cle, defaut) {
+  try { const v = localStorage.getItem(cle); return v ? JSON.parse(v) : defaut; } catch (e) { return defaut; }
+}
+function ecrireStockage(cle, val) { try { localStorage.setItem(cle, JSON.stringify(val)); } catch (e) { /* navigation privée */ } }
+function chargerGalerie() {
+  galerie = lireStockage(CLE_GALERIE, []).filter((g) => g && g.id && g.grille);
+  for (const [id, m] of [...MOTIFS]) if (m.cree) MOTIFS.delete(id);
+  for (const g of galerie) {
+    const grille = g.grille.map((l) => [...l].map((ch) => (ch === 'x' ? 1 : 0)));
+    MOTIFS.set(g.id, { id: g.id, nom: g.nom, traduction: `motif créé · ${g.largeur} × ${g.hauteur} fils`, svg: g.svg, cree: true, grille: T.reechantillonner(grille) });
+  }
+}
+chargerGalerie();
+
+// =====================================================================
+//  État de l'application
+// =====================================================================
+function etatExemple() {
+  const e = T.etatVide();
+  e.chaine.motifs = ['dette']; e.trame.motifs = ['sajeni']; e.regle = 'un-sans-autre';
+  return e;
+}
+function etatValide(e) {
+  try {
+    return e && e.chaine && e.trame && T.REGLES[e.regle] && Array.isArray(e.inversions)
+      && [...e.chaine.motifs, ...e.trame.motifs].every((id) => MOTIFS.has(id))
+      && T.suite(e.chaine).length <= T.MAX_BLOCS && T.suite(e.trame).length <= T.MAX_BLOCS;
+  } catch (err) { return false; }
+}
+const sauve = lireStockage(CLE_ETAT, null);
+
+const app = {
+  etat: etatValide(sauve) ? sauve : etatExemple(),
+  brut: [], tissu: [], W: 0, H: 0, plan: null,
+  vue: 'fils',
+  curseur: { c: 0, r: 0 },
+  selection: 'dette',
+  historique: [],
+  anim: null,          // { rangs: nombre de rangées tissées (réel) }
+  survol: null,
+};
+
+const copie = (x) => JSON.parse(JSON.stringify(x));
+function memoriser() {
+  app.historique.push(JSON.stringify(app.etat));
+  if (app.historique.length > 200) app.historique.shift();
+  $('#annuler').disabled = false;
+}
+function annuler() {
+  if (!app.historique.length) return annoncer('Rien à annuler.');
+  app.etat = JSON.parse(app.historique.pop());
+  $('#annuler').disabled = !app.historique.length;
+  recalculer(); annoncer('Annulé.');
+}
+// Toute modification passe par ici.
+function changer(fn) { memoriser(); fn(app.etat); recalculer(); }
+
+function recalculer(options) {
+  const res = T.composerBrut(app.etat, grilleDe);
+  app.W = res.W; app.H = res.H; app.brut = res.tissu;
+  app.etat.inversions = app.etat.inversions.filter(([c, r]) => c < app.W && r < app.H);
+  app.tissu = res.tissu.map((r) => r.slice());
+  for (const [c, r] of app.etat.inversions) app.tissu[r][c] ^= 1;
+  app.plan = T.factoriser(app.tissu);
+  app.curseur.c = Math.min(app.curseur.c, Math.max(0, app.W - 1));
+  app.curseur.r = Math.min(app.curseur.r, Math.max(0, app.H - 1));
+  ecrireStockage(CLE_ETAT, app.etat);
+  rendreSuites(); rendreRegles(); dessinerMetier(); dessinerPlan(); rendreInfos();
+  if (!(options && options.depuisTexte)) rendreNotation();
+}
+
+// Donne à la case (c, r) la valeur v, en tenant la liste des retouches.
+function poserCase(c, r, v) {
+  const i = app.etat.inversions.findIndex(([a, b]) => a === c && b === r);
+  if (i >= 0) app.etat.inversions.splice(i, 1);
+  if (app.brut[r][c] !== v) app.etat.inversions.push([c, r]);
+}
+// Remplace tout le tissu par un tissu voulu (même taille) : le reste devient des retouches.
+function imposerTissu(voulu) { app.etat.inversions = T.difference(app.brut, voulu); }
+
+function annoncer(t) { const a = $('#annonce'); a.textContent = ''; setTimeout(() => (a.textContent = t), 30); }
+
+// =====================================================================
+//  Colonne de gauche : motifs, chaîne, trame, règle
+// =====================================================================
+function rendreBiblio() {
+  const faire = (conteneur, liste) => {
+    conteneur.innerHTML = '';
+    for (const m of liste) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'vignette' + (m.cree ? ' cree' : '');
+      b.innerHTML = m.svg; b.title = m.nom;
+      b.setAttribute('aria-label', m.nom + (m.traduction ? ' — ' + m.traduction : ''));
+      b.setAttribute('aria-pressed', String(m.id === app.selection));
+      b.addEventListener('click', () => { app.selection = m.id; rendreBiblio(); });
+      b.addEventListener('dblclick', () => ajouter('chaine'));
+      conteneur.appendChild(b);
+    }
+  };
+  const tous = [...MOTIFS.values()];
+  faire($('#biblio'), tous.filter((m) => !m.cree));
+  faire($('#biblio-mes'), tous.filter((m) => m.cree));
+  $('#t-mes').hidden = !tous.some((m) => m.cree);
+  if (!MOTIFS.has(app.selection)) app.selection = 'dette';
+  const m = MOTIFS.get(app.selection);
+  $('#sel-dessin').innerHTML = m.svg;
+  $('#sel-nom').textContent = m.nom;
+  $('#sel-trad').textContent = m.traduction || '';
+  dessinerGrille($('#sel-grille'), m.grille);
+}
+
+function dessinerGrille(cv, g) {
+  const ctx = cv.getContext('2d'); const n = g.length; const s = cv.width / n;
+  ctx.fillStyle = COUL.creme; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = COUL.brun;
+  g.forEach((rang, r) => rang.forEach((v, c) => v && ctx.fillRect(c * s, r * s, s, s)));
+}
+
+function ajouter(axe) {
+  const a = app.etat[axe];
+  if (a.motifs.length >= 4) return annoncer('Au plus 4 motifs par direction.');
+  const essai = Object.assign({}, a, { motifs: a.motifs.concat(app.selection) });
+  if (T.suite(essai).length > T.MAX_BLOCS) return annoncer(`Trop long : au plus ${T.MAX_BLOCS} motifs une fois répétés. Baissez la répétition ou le miroir.`);
+  changer((e) => e[axe].motifs.push(app.selection));
+  annoncer(`${MOTIFS.get(app.selection).nom} ajouté à la ${axe === 'chaine' ? 'chaîne' : 'trame'}.`);
+}
+
+function rendreSuites() {
+  for (const axe of ['chaine', 'trame']) {
+    const ol = $('#suite-' + axe); ol.innerHTML = '';
+    const a = app.etat[axe];
+    const avant = axe === 'chaine' ? ['◀', 'vers la gauche'] : ['▲', 'vers le haut'];
+    const apres = axe === 'chaine' ? ['▶', 'vers la droite'] : ['▼', 'vers le bas'];
+    if (!a.motifs.length) {
+      const li = document.createElement('li'); li.className = 'vide';
+      li.textContent = 'Aucun motif : choisissez-en un ci-dessus, puis « + à la ' + (axe === 'chaine' ? 'chaîne' : 'trame') + ' ».';
+      ol.appendChild(li);
+    }
+    a.motifs.forEach((id, i) => {
+      const m = MOTIFS.get(id);
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="mini" aria-hidden="true">${m.svg}</span><span class="lbl">${m.nom}</span><span class="act"></span>`;
+      const act = li.querySelector('.act');
+      const bouton = (txt, label, fn, off) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn petit';
+        b.textContent = txt; b.setAttribute('aria-label', label); b.title = label; b.disabled = !!off;
+        b.addEventListener('click', fn); act.appendChild(b);
+      };
+      const deplacer = (d) => () => changer((e) => { const t = e[axe].motifs; [t[i], t[i + d]] = [t[i + d], t[i]]; });
+      bouton(avant[0], `Déplacer ${m.nom} ${avant[1]}`, deplacer(-1), i === 0);
+      bouton(apres[0], `Déplacer ${m.nom} ${apres[1]}`, deplacer(1), i === a.motifs.length - 1);
+      bouton('✕', `Retirer ${m.nom}`, () => changer((e) => e[axe].motifs.splice(i, 1)));
+      ol.appendChild(li);
+    });
+
+    const box = document.querySelector(`.reglages[data-axe="${axe}"]`);
+    if (!box.dataset.pret) {
+      box.dataset.pret = '1';
+      const lg = axe === 'chaine' ? 'la largeur' : 'la hauteur';
+      box.innerHTML = `
+        <label for="rep-${axe}">Répéter</label>
+        <select id="rep-${axe}">${[1, 2, 3, 4].map((n) => `<option value="${n}">${n} fois</option>`).join('')}</select>
+        <label for="dec-${axe}">Décaler</label>
+        <span style="display:flex;gap:8px;align-items:center"><input type="range" id="dec-${axe}" min="-8" max="8" step="1" aria-describedby="dec-${axe}-val"><span class="val" id="dec-${axe}-val"></span></span>
+        <label for="mir-${axe}">Miroir</label>
+        <span><input type="checkbox" id="mir-${axe}"> <small style="color:var(--discret)">aller-retour : A B → A B B′ A′</small></span>`;
+      box.title = `Ces réglages agissent sur ${lg} du tissu.`;
+      $(`#rep-${axe}`).addEventListener('change', (ev) => {
+        const v = +ev.target.value;
+        if (T.suite(Object.assign({}, app.etat[axe], { repeter: v })).length > T.MAX_BLOCS) {
+          ev.target.value = app.etat[axe].repeter;
+          return annoncer(`Trop long : au plus ${T.MAX_BLOCS} motifs une fois répétés.`);
+        }
+        changer((e) => (e[axe].repeter = v));
+      });
+      const dec = $(`#dec-${axe}`);
+      dec.addEventListener('pointerdown', memoriser);
+      dec.addEventListener('keydown', (ev) => { if (ev.key.startsWith('Arrow') || ev.key === 'Home' || ev.key === 'End') memoriser(); });
+      dec.addEventListener('input', (ev) => { app.etat[axe].decaler = +ev.target.value; recalculer(); });
+      $(`#mir-${axe}`).addEventListener('change', (ev) => {
+        const v = ev.target.checked;
+        if (T.suite(Object.assign({}, app.etat[axe], { miroir: v })).length > T.MAX_BLOCS) {
+          ev.target.checked = !v; return annoncer(`Trop long : au plus ${T.MAX_BLOCS} motifs une fois répétés.`);
+        }
+        changer((e) => (e[axe].miroir = v));
+      });
+    }
+    $(`#rep-${axe}`).value = a.repeter;
+    $(`#dec-${axe}`).value = a.decaler;
+    $(`#dec-${axe}-val`).textContent = (a.decaler > 0 ? '+' : '') + a.decaler + ' fil' + (Math.abs(a.decaler) > 1 ? 's' : '');
+    $(`#mir-${axe}`).checked = a.miroir;
+  }
+}
+
+function rendreRegles() {
+  const fs = $('#regles');
+  if (!fs.dataset.pret) {
+    fs.dataset.pret = '1';
+    for (const [id, r] of Object.entries(T.REGLES)) {
+      const l = document.createElement('label'); l.className = 'regle';
+      l.innerHTML = `<input type="radio" name="regle" value="${id}"><span><b>${r.nom}</b><code>${r.formule}</code><small>${r.aide}</small></span>`;
+      l.querySelector('input').addEventListener('change', () => changer((e) => (e.regle = id)));
+      fs.appendChild(l);
+    }
+  }
+  fs.querySelectorAll('input').forEach((i) => (i.checked = i.value === app.etat.regle));
+}
+
+// =====================================================================
+//  Le métier : tissu + éventail de chaîne
+// =====================================================================
+const sprites = new Map();
+// Deux petites images par taille de case : « chaîne dessus » et « trame dessus ».
+function spritesPour(cs) {
+  if (sprites.has(cs)) return sprites.get(cs);
+  const faire = (chaineDessus) => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = cs;
+    const x = cv.getContext('2d');
+    x.fillStyle = COUL.vide; x.fillRect(0, 0, cs, cs);
+    const g = (x0, y0, x1, y1, a, b) => { const gr = x.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, a); gr.addColorStop(0.5, b); gr.addColorStop(1, a); return gr; };
+    if (chaineDessus) {
+      x.fillStyle = '#8f7f62'; x.fillRect(0, cs * 0.22, cs, cs * 0.56);                 // trame, dessous
+      x.fillStyle = g(cs * 0.08, 0, cs * 0.92, 0, '#140d08', '#5e412b');                   // chaîne, dessus
+      x.fillRect(cs * 0.08, 0, cs * 0.84, cs);
+    } else {
+      x.fillStyle = '#21160e'; x.fillRect(cs * 0.22, 0, cs * 0.56, cs);                    // chaîne, dessous
+      x.fillStyle = g(0, cs * 0.08, 0, cs * 0.92, '#bfae89', '#FAF2E2');                   // trame, dessus
+      x.fillRect(0, cs * 0.08, cs, cs * 0.84);
+    }
+    return cv;
+  };
+  const s = [faire(false), faire(true)];
+  sprites.set(cs, s);
+  return s;
+}
+
+// Dessine le tissu (rangées 0..H-1). tisse = nombre de rangées terminées,
+// partiel = part de la rangée en cours (0..1). Sans animation : tisse = H.
+function dessinerTissu(ctx, x0, y0, cs, tissu, vue, tisse, partiel, leves) {
+  const H = tissu.length, W = H ? tissu[0].length : 0;
+  ctx.fillStyle = COUL.vide; ctx.fillRect(x0, y0, W * cs, H * cs);
+  // la chaîne nue, sous la ligne de tissage
+  if (tisse < H) {
+    for (let c = 0; c < W; c++) {
+      ctx.fillStyle = leves && leves(c) ? COUL.ocre : COUL.chaineNue;
+      ctx.fillRect(x0 + c * cs + cs * 0.3, y0 + tisse * cs, Math.max(1, cs * 0.4), (H - tisse) * cs);
+    }
+  }
+  const sp = vue === 'fils' && cs >= 4 ? spritesPour(cs) : null;
+  const caseEn = (r, c) => {
+    const v = tissu[r][c];
+    if (sp) ctx.drawImage(sp[v], x0 + c * cs, y0 + r * cs);
+    else { ctx.fillStyle = v ? COUL.brun : COUL.creme; ctx.fillRect(x0 + c * cs, y0 + r * cs, cs, cs); }
+  };
+  for (let r = 0; r < Math.min(tisse, H); r++) for (let c = 0; c < W; c++) caseEn(r, c);
+  if (tisse < H && partiel > 0) {
+    const r = tisse, n = Math.floor(partiel * W);
+    const versDroite = r % 2 === 0;           // la navette va et vient
+    for (let k = 0; k < n; k++) caseEn(r, versDroite ? k : W - 1 - k);
+    return { navette: versDroite ? x0 + n * cs : x0 + (W - n) * cs, y: y0 + (r + 0.5) * cs, versDroite };
+  }
+  return null;
+}
+
+const MARGE = 46;
+function tailleCase() {
+  const dispo = Math.max(200, $('#metier').clientWidth - 32 - 2 * MARGE);
+  return Math.max(2, Math.min(30, Math.floor(Math.min(dispo / app.W, 470 / app.H))));
+}
+
+function dessinerMetier() {
+  const cv = $('#toile');
+  const dpr = window.devicePixelRatio || 1;
+  if (!app.W || !app.H) {
+    cv.width = 420 * dpr; cv.height = 200 * dpr; cv.style.width = '420px'; cv.style.height = '200px';
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COUL.creme; ctx.font = '14px ' + getComputedStyle(document.body).fontFamily; ctx.textAlign = 'center';
+    ctx.fillText('Ajoutez au moins un motif à la chaîne et un à la trame.', 210, 100);
+    return;
+  }
+  const cs = tailleCase();
+  const W = app.W, H = app.H;
+  const largeur = W * cs + 2 * MARGE;
+  const hautEnsouple = 18;
+  const hautEventail = Math.round(Math.max(130, Math.min(210, W * cs * 0.42)));
+  const hauteur = hautEnsouple + H * cs + hautEventail + 10;
+  if (cv.width !== largeur * dpr || cv.height !== hauteur * dpr) {
+    cv.width = largeur * dpr; cv.height = hauteur * dpr;
+    cv.style.width = largeur + 'px'; cv.style.height = hauteur + 'px';
+  }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, largeur, hauteur);
+  const x0 = MARGE, y0 = hautEnsouple;
+  app.geo = { x0, y0, cs };
+
+  // l'ensouple de devant : le tissu s'y enroule
+  const bois = ctx.createLinearGradient(0, 2, 0, hautEnsouple - 2);
+  bois.addColorStop(0, '#9a6337'); bois.addColorStop(1, '#4e2f17');
+  ctx.fillStyle = bois;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0 - 16, 3, W * cs + 32, hautEnsouple - 5, 6) : ctx.rect(x0 - 16, 3, W * cs + 32, hautEnsouple - 5); ctx.fill();
+
+  const anim = app.anim;
+  const tisse = anim ? Math.floor(anim.rangs) : H;
+  const partiel = anim ? anim.rangs - tisse : 0;
+  const plan = app.plan;
+  // lames levées pour la rangée en cours (pendant l'animation)
+  let leve = null;
+  if (anim && tisse < H) {
+    const p = plan.marchage[tisse] - 1;
+    leve = (c) => plan.armure[plan.enfilage[c] - 1][p] === 1;
+  }
+  const nav = dessinerTissu(ctx, x0, y0, cs, app.tissu, app.vue, tisse, partiel, leve);
+
+  // l'éventail de la chaîne, en perspective
+  const yF = y0 + H * cs, yB = yF + hautEventail;
+  const cx = x0 + (W * cs) / 2, k = 0.42;
+  const xA = (c) => x0 + (c + 0.5) * cs;
+  const xAt = (c, t) => { const a = xA(c); return a + (cx + (a - cx) * k - a) * t; };
+  const ep = Math.max(1, Math.min(3, cs * 0.35));
+  for (let c = 0; c < W; c++) {
+    ctx.strokeStyle = leve && leve(c) ? 'rgba(184,116,42,.8)' : '#5c3f2a';
+    ctx.lineWidth = ep;
+    ctx.beginPath(); ctx.moveTo(xA(c), yF); ctx.lineTo(xAt(c, 1), yB); ctx.stroke();
+  }
+  // les lames : chaque fil passe dans l'œillet de sa lame (c'est l'enfilage)
+  const L = plan.lames;
+  ctx.font = '10px ' + getComputedStyle(document.body).fontFamily;
+  ctx.textBaseline = 'middle';
+  if (L <= 24) {
+    for (let l = 1; l <= L; l++) {
+      const t = L === 1 ? 0.5 : 0.22 + 0.56 * (l - 1) / (L - 1);
+      const y = yF + t * hautEventail;
+      const levee = leve && plan.armure[l - 1][plan.marchage[tisse] - 1] === 1;
+      const xa = xAt(0, t) - 8, xb = xAt(W - 1, t) + 8;
+      ctx.fillStyle = levee ? COUL.ocre : 'rgba(122,74,38,.75)';
+      ctx.fillRect(xa, y - 1, xb - xa, 2);
+      ctx.fillStyle = levee ? COUL.ocreClair : COUL.creme2;
+      for (let c = 0; c < W; c++) if (plan.enfilage[c] === l) ctx.fillRect(xAt(c, t) - 1.5, y - 2.5, 3, 5);
+      if (L <= 12) {
+        ctx.fillStyle = levee ? COUL.ocreClair : '#9c8a6c'; ctx.textAlign = 'right';
+        ctx.fillText(`lame ${l}`, xa - 4, y);
+      }
+    }
+  } else {
+    const msg = `${L} lames : trop pour les dessiner (voir le plan)`;
+    ctx.textAlign = 'center';
+    const lw = ctx.measureText(msg).width + 16, ym = yF + hautEventail * 0.5;
+    ctx.fillStyle = 'rgba(18,12,8,.88)'; ctx.fillRect(cx - lw / 2, ym - 10, lw, 20);
+    ctx.fillStyle = COUL.creme2; ctx.fillText(msg, cx, ym);
+  }
+  // l'ensouple de derrière
+  ctx.fillStyle = '#5a3a20';
+  ctx.fillRect(xAt(0, 1) - 10, yB - 1, xAt(W - 1, 1) - xAt(0, 1) + 20, 6);
+
+  // la navette
+  if (nav) {
+    ctx.fillStyle = COUL.ocreClair;
+    ctx.beginPath(); ctx.ellipse(nav.navette + (nav.versDroite ? 6 : -6), nav.y, Math.max(8, cs * 0.9), Math.max(3, cs * 0.3), 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // la ligne de tissage
+  if (anim) {
+    ctx.strokeStyle = COUL.ocre; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(x0 - 10, y0 + tisse * cs); ctx.lineTo(x0 + W * cs + 10, y0 + tisse * cs); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // le curseur clavier
+  if (document.activeElement === cv && !anim) {
+    const { c, r } = app.curseur;
+    ctx.strokeStyle = COUL.ocreClair; ctx.lineWidth = 2;
+    ctx.strokeRect(x0 + c * cs + 1, y0 + r * cs + 1, cs - 2, cs - 2);
+  }
+}
+
+function caseSous(ev) {
+  if (!app.geo) return null;
+  const b = $('#toile').getBoundingClientRect();
+  const c = Math.floor((ev.clientX - b.left - app.geo.x0) / app.geo.cs);
+  const r = Math.floor((ev.clientY - b.top - app.geo.y0) / app.geo.cs);
+  return c >= 0 && r >= 0 && c < app.W && r < app.H ? { c, r } : null;
+}
+const decrire = (c, r) => `fil de chaîne ${c + 1}, fil de trame ${r + 1} : ${app.tissu[r][c] ? 'la chaîne passe dessus' : 'la trame passe dessus'}`;
+
+(function brancherToile() {
+  const cv = $('#toile');
+  let peinture = null;
+  cv.addEventListener('pointerdown', (ev) => {
+    if (app.anim) return;
+    const k = caseSous(ev); if (!k) return;
+    cv.setPointerCapture(ev.pointerId);
+    memoriser();
+    peinture = 1 - app.tissu[k.r][k.c];
+    app.curseur = k;
+    poserCase(k.c, k.r, peinture); recalculer();
+  });
+  cv.addEventListener('pointermove', (ev) => {
+    const k = caseSous(ev);
+    $('#survol').textContent = k ? decrire(k.c, k.r) : '';
+    if (peinture === null || !k) return;
+    if (app.tissu[k.r][k.c] !== peinture) { poserCase(k.c, k.r, peinture); recalculer(); }
+  });
+  const fin = () => { peinture = null; };
+  cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+  cv.addEventListener('pointerleave', () => { if (peinture === null) $('#survol').textContent = ''; });
+  cv.addEventListener('focus', dessinerMetier);
+  cv.addEventListener('blur', dessinerMetier);
+  cv.addEventListener('keydown', (ev) => {
+    if (!app.W || app.anim) return;
+    const cur = app.curseur;
+    const pas = ev.shiftKey ? 4 : 1;
+    const moves = { ArrowLeft: [-pas, 0], ArrowRight: [pas, 0], ArrowUp: [0, -pas], ArrowDown: [0, pas] };
+    if (moves[ev.key]) {
+      ev.preventDefault();
+      cur.c = Math.max(0, Math.min(app.W - 1, cur.c + moves[ev.key][0]));
+      cur.r = Math.max(0, Math.min(app.H - 1, cur.r + moves[ev.key][1]));
+      dessinerMetier(); $('#survol').textContent = decrire(cur.c, cur.r); annoncer(decrire(cur.c, cur.r));
+    } else if (ev.key === 'Home' || ev.key === 'End') {
+      ev.preventDefault(); cur.c = ev.key === 'Home' ? 0 : app.W - 1; dessinerMetier(); annoncer(decrire(cur.c, cur.r));
+    } else if (ev.key === ' ' || ev.key === 'Enter') {
+      ev.preventDefault();
+      changer(() => poserCase(cur.c, cur.r, 1 - app.tissu[cur.r][cur.c]));
+      $('#survol').textContent = decrire(cur.c, cur.r); annoncer('Inversé. ' + decrire(cur.c, cur.r));
+    }
+  });
+})();
+
+// ---------------- « Tisser » : rejouer la construction trame par trame
+function tisser() {
+  if (!app.W || !app.H) return;
+  if (app.anim) { app.anim = null; finTissage(); return; }
+  const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const bouton = $('#tisser');
+  bouton.textContent = '■ Arrêter';
+  annoncer(`Tissage : ${app.H} fils de trame, un par un.`);
+  if (reduit) {
+    // pas de mouvement : le tissu apparaît en quatre étapes
+    let etape = 0;
+    app.anim = { rangs: 0 };
+    const suivant = () => {
+      if (!app.anim) return;
+      etape++;
+      app.anim.rangs = Math.round(app.H * etape / 4);
+      if (etape >= 4) return finTissage();
+      dessinerMetier(); dessinerPlan();
+      app.anim.timer = setTimeout(suivant, 500);
+    };
+    dessinerMetier(); dessinerPlan();
+    app.anim.timer = setTimeout(suivant, 500);
+    return;
+  }
+  const duree = Math.max(2200, Math.min(4800, app.H * 70));
+  const debut = performance.now();
+  app.anim = { rangs: 0 };
+  const image = (t) => {
+    if (!app.anim) return;
+    app.anim.rangs = Math.min(app.H, ((t - debut) / duree) * app.H);
+    if (app.anim.rangs >= app.H) return finTissage();
+    dessinerMetier(); dessinerPlan();
+    requestAnimationFrame(image);
+  };
+  requestAnimationFrame(image);
+}
+function finTissage() {
+  if (app.anim && app.anim.timer) clearTimeout(app.anim.timer);
+  app.anim = null;
+  $('#tisser').textContent = '▶ Tisser';
+  dessinerMetier(); dessinerPlan();
+  annoncer('Tissage terminé.');
+}
+
+// =====================================================================
+//  Le plan de tissage (enfilage, armure, marchage, drawdown)
+// =====================================================================
+function dessinerPlan() {
+  const cv = $('#plan');
+  const dpr = window.devicePixelRatio || 1;
+  const p = app.plan, W = app.W, H = app.H;
+  const L1 = p.lames + 1, P1 = p.pedales + 1;       // +1 : une lame et une pédale libres
+  const dispo = Math.max(240, $('#code').clientWidth - 32 - 16 - 2);
+  const s = Math.max(3, Math.min(16, Math.floor(dispo / (W + 1 + P1))));
+  const xT = (W + 1) * s, yD = (L1 + 1) * s;
+  const largeur = xT + P1 * s, hauteur = yD + H * s;
+  cv.width = largeur * dpr; cv.height = hauteur * dpr;
+  cv.style.width = largeur + 'px'; cv.style.height = hauteur + 'px';
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  app.geoPlan = { s, xT, yD, L1, P1 };
+  ctx.fillStyle = COUL.creme; ctx.fillRect(0, 0, largeur, hauteur);
+
+  const zone = (x, y, nc, nr) => {
+    ctx.fillStyle = '#FBF5E8'; ctx.fillRect(x, y, nc * s, nr * s);
+  };
+  zone(0, 0, W, L1); zone(xT, 0, P1, L1); zone(xT, yD, P1, H); zone(0, yD, W, H);
+  // ligne / colonne libres, plus claires
+  ctx.fillStyle = 'rgba(184,116,42,.10)';
+  ctx.fillRect(0, 0, W * s, s); ctx.fillRect(xT, 0, P1 * s, s);
+  ctx.fillRect(xT + (P1 - 1) * s, 0, s, L1 * s); ctx.fillRect(xT + (P1 - 1) * s, yD, s, H * s);
+
+  const rangLame = (l) => (L1 - l) * s;               // la lame 1 en bas de l'enfilage
+  const anim = app.anim;
+  const tisse = anim ? Math.floor(anim.rangs) : -1;
+  const encours = anim && tisse < H ? tisse : -1;
+  const pedaleEnCours = encours >= 0 ? p.marchage[encours] : 0;
+
+  ctx.fillStyle = COUL.brun;
+  for (let c = 0; c < W; c++) ctx.fillRect(c * s, rangLame(p.enfilage[c]), s, s);
+  for (let l = 1; l <= p.lames; l++)
+    for (let q = 1; q <= p.pedales; q++)
+      if (p.armure[l - 1][q - 1]) ctx.fillRect(xT + (q - 1) * s, rangLame(l), s, s);
+  for (let r = 0; r < H; r++) ctx.fillRect(xT + (p.marchage[r] - 1) * s, yD + r * s, s, s);
+  for (let r = 0; r < H; r++) {
+    if (anim && r >= Math.ceil(anim.rangs)) break;
+    for (let c = 0; c < W; c++) if (app.tissu[r][c]) ctx.fillRect(c * s, yD + r * s, s, s);
+  }
+
+  // quadrillage
+  if (s >= 5) {
+    ctx.strokeStyle = 'rgba(122,74,38,.28)'; ctx.lineWidth = 1;
+    const grille = (x, y, nc, nr) => {
+      ctx.beginPath();
+      for (let i = 0; i <= nc; i++) { ctx.moveTo(x + i * s + .5, y); ctx.lineTo(x + i * s + .5, y + nr * s); }
+      for (let j = 0; j <= nr; j++) { ctx.moveTo(x, y + j * s + .5); ctx.lineTo(x + nc * s, y + j * s + .5); }
+      ctx.stroke();
+    };
+    grille(0, 0, W, L1); grille(xT, 0, P1, L1); grille(xT, yD, P1, H); grille(0, yD, W, H);
+  }
+  // repères tous les 16 fils (un motif)
+  ctx.strokeStyle = 'rgba(184,116,42,.8)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let c = 16; c < W; c += 16) { ctx.moveTo(c * s + .5, 0); ctx.lineTo(c * s + .5, L1 * s); ctx.moveTo(c * s + .5, yD); ctx.lineTo(c * s + .5, yD + H * s); }
+  for (let r = 16; r < H; r += 16) { ctx.moveTo(0, yD + r * s + .5); ctx.lineTo(W * s, yD + r * s + .5); ctx.moveTo(xT, yD + r * s + .5); ctx.lineTo(xT + P1 * s, yD + r * s + .5); }
+  ctx.stroke();
+
+  // pendant le tissage : la pédale enfoncée et les lames levées s'allument
+  if (encours >= 0) {
+    ctx.fillStyle = 'rgba(184,116,42,.35)';
+    ctx.fillRect(0, yD + encours * s, W * s, s);
+    ctx.fillRect(xT, yD + encours * s, P1 * s, s);
+    ctx.fillRect(xT + (pedaleEnCours - 1) * s, 0, s, L1 * s);
+    ctx.strokeStyle = COUL.ocre; ctx.lineWidth = 2;
+    ctx.strokeRect(xT + (pedaleEnCours - 1) * s + 1, yD + encours * s + 1, s - 2, s - 2);
+  }
+}
+
+function clicPlan(ev) {
+  if (app.anim || !app.W) return;
+  const g = app.geoPlan; const b = $('#plan').getBoundingClientRect();
+  const x = ev.clientX - b.left, y = ev.clientY - b.top;
+  const s = g.s, p = app.plan;
+  const col = Math.floor(x / s), lig = Math.floor(y / s);
+  const lameDe = (yy) => g.L1 - Math.floor(yy / s);
+  // une copie du plan, avec une lame et une pédale libres
+  const pl = {
+    enfilage: p.enfilage.slice(), marchage: p.marchage.slice(),
+    armure: Array.from({ length: g.L1 }, (_, l) => Array.from({ length: g.P1 }, (_, q) => (p.armure[l] && p.armure[l][q]) || 0)),
+  };
+  let quoi = null;
+  if (y < g.L1 * s && col < app.W) {                      // enfilage
+    const l = lameDe(y); if (l < 1) return;
+    pl.enfilage[col] = l; quoi = `Le fil de chaîne ${col + 1} passe maintenant dans la lame ${l}.`;
+  } else if (y < g.L1 * s && x >= g.xT) {                 // armure
+    const l = lameDe(y), q = Math.floor((x - g.xT) / s) + 1;
+    if (l < 1 || q > g.P1) return;
+    if (!pl.enfilage.includes(l)) return annoncer(`La lame ${l} n’a encore aucun fil : enfilez d’abord un fil dans cette lame (en haut, à gauche).`);
+    if (!pl.marchage.includes(q)) return annoncer(`La pédale ${q} n’est encore jamais enfoncée : choisissez-la d’abord dans le marchage (à droite).`);
+    pl.armure[l - 1][q - 1] ^= 1;
+    quoi = `Pédale ${q} : la lame ${l} ${pl.armure[l - 1][q - 1] ? 'se lève' : 'reste baissée'}.`;
+  } else if (y >= g.yD && x >= g.xT) {                    // marchage
+    const r = Math.floor((y - g.yD) / s), q = Math.floor((x - g.xT) / s) + 1;
+    if (r >= app.H || q > g.P1) return;
+    pl.marchage[r] = q; quoi = `Le fil de trame ${r + 1} est tissé avec la pédale ${q}.`;
+  } else if (y >= g.yD && col < app.W) {                  // drawdown
+    const r = Math.floor((y - g.yD) / s);
+    if (r >= app.H) return;
+    changer(() => poserCase(col, r, 1 - app.tissu[r][col]));
+    return annoncer('Inversé. ' + decrire(col, r));
+  } else return;
+  const voulu = T.deplier(pl);
+  changer(() => imposerTissu(voulu));
+  annoncer(quoi);
+}
+$('#plan').addEventListener('click', clicPlan);
+
+function rendreInfos() {
+  const p = app.plan;
+  const n = app.etat.inversions.length;
+  $('#infos').textContent = app.W
+    ? `${app.W} fils de chaîne × ${app.H} fils de trame · ${p.lames} lames · ${p.pedales} pédales · ${n} retouche${n > 1 ? 's' : ''}`
+    : '';
+  $('#lames').innerHTML = app.W
+    ? `Ce tissu demande <b>${p.lames} lame${p.lames > 1 ? 's' : ''}</b> et <b>${p.pedales} pédale${p.pedales > 1 ? 's' : ''}</b>. Un métier à bogolan n’a que 2 lames : il ne tisse que la toile, et le motif vient ensuite, peint à la boue.`
+    : '';
+  $('#effacer').disabled = !n;
+  $('#note-carre').hidden = !app.W || app.W === app.H;
+  for (const id of ['tisser', 'exp-svg', 'exp-png', 'exp-txt', 'exp-json', 'ajout-galerie']) $('#' + id).disabled = !app.W || !app.H;
+}
+
+// =====================================================================
+//  La notation texte (modifiable : le texte change le tissu)
+// =====================================================================
+const zoneTexte = $('#notation');
+function texteComplet() { return T.versTexte(app.etat, app.plan, app.W, app.H); }
+function rendreNotation() {
+  if (document.activeElement === zoneTexte) return;   // ne pas déranger la frappe
+  zoneTexte.value = texteComplet();
+  zoneTexte.classList.remove('erreur');
+  $('#erreurs').innerHTML = '';
+  $('#etat-notation').textContent = 'Modifiez le texte : le tissu suit.';
+}
+
+// Remplace une section (## recette / ## plan) sans bouger le curseur de frappe.
+function remplacerSection(nom, nouveau) {
+  const v = zoneTexte.value;
+  const re = new RegExp(`^##\\s*${nom}[^\\n]*\\n`, 'm');
+  const m = re.exec(v);
+  if (!m) return;
+  const debut = m.index;
+  const suite = v.slice(debut + m[0].length).search(/^##/m);
+  let fin = suite < 0 ? v.length : debut + m[0].length + suite;
+  while (fin > debut && /\s/.test(v[fin - 1])) fin--;
+  const a = zoneTexte.selectionStart, b = zoneTexte.selectionEnd;
+  zoneTexte.value = v.slice(0, debut) + nouveau + v.slice(fin);
+  const d = nouveau.length - (fin - debut);
+  const corrige = (i) => (i >= fin ? i + d : i <= debut ? i : Math.min(i, debut + nouveau.length));
+  zoneTexte.setSelectionRange(corrige(a), corrige(b));
+}
+
+const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const recetteSans = (e) => ({ ...e, inversions: e.inversions.map((x) => x.join(',')).sort() });
+let minuteur = null;
+function lireNotation() {
+  const lu = T.depuisTexte(zoneTexte.value, (id) => MOTIFS.has(id));
+  const erreurs = lu.erreurs.slice();
+  if (!erreurs.length && !lu.aRecette) erreurs.push({ ligne: 0, message: 'la recette doit contenir une ligne « chaine : » et une ligne « trame : »' });
+  const montrer = (liste) => {
+    zoneTexte.classList.toggle('erreur', !!liste.length);
+    $('#erreurs').innerHTML = liste.map((e) => `<li>${e.ligne ? 'ligne ' + e.ligne + ' : ' : ''}${e.message.replace(/</g, '&lt;')}</li>`).join('');
+    if (liste.length) $('#etat-notation').textContent = 'Le tissu affiché est le dernier qui était valide.';
+  };
+  if (erreurs.length) return montrer(erreurs), false;
+
+  if (!egal(recetteSans(lu.etat), recetteSans(app.etat))) {
+    changer(() => { app.etat = lu.etat; });
+    remplacerSection('plan', T.textePlan(app.plan, app.W, app.H));
+    montrer([]); $('#etat-notation').textContent = 'Recette lue : le tissu et le plan sont recalculés.';
+    return true;
+  }
+  if (lu.plan) {
+    const pb = T.verifierPlan(lu.plan, app.W, app.H);
+    if (pb.length) return montrer(pb.map((message) => ({ ligne: 0, message }))), false;
+    const voulu = T.deplier(lu.plan);
+    if (!egal(voulu, app.tissu)) {
+      changer(() => imposerTissu(voulu));
+        remplacerSection('recette', T.texteRecette(app.etat));
+      montrer([]); $('#etat-notation').textContent = 'Plan lu : le tissu suit. Les différences avec la recette sont notées dans « inverser ».';
+      return true;
+    }
+  }
+  montrer([]); $('#etat-notation').textContent = 'Texte valide.';
+  return true;
+}
+zoneTexte.addEventListener('input', () => { clearTimeout(minuteur); minuteur = setTimeout(lireNotation, 350); });
+zoneTexte.addEventListener('blur', () => {
+  clearTimeout(minuteur);
+  if (lireNotation()) rendreNotation();     // remise en forme à la sortie
+});
+
+// =====================================================================
+//  Exports et galerie
+// =====================================================================
+function nomFichier() {
+  const n = ($('#nom-motif').value || 'motif-tisse').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return n || 'motif-tisse';
+}
+function telecharger(nom, contenu, type) {
+  const blob = contenu instanceof Blob ? contenu : new Blob([contenu], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = nom;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  annoncer('Téléchargé : ' + nom);
+}
+function versJSON() {
+  return JSON.stringify({
+    format: 'coder-comme-on-tisse/1',
+    nom: $('#nom-motif').value || null,
+    largeur: app.W, hauteur: app.H,
+    recette: {
+      chaine: app.etat.chaine, trame: app.etat.trame, regle: app.etat.regle,
+      inversions: app.etat.inversions.map(([c, r]) => [c + 1, r + 1]),
+    },
+    plan: { enfilage: app.plan.enfilage, marchage: app.plan.marchage, armure: app.plan.armure },
+    tissu: app.tissu.map((r) => r.map((v) => (v ? 'x' : '.')).join('')),
+    notation: texteComplet(),
+    svg: T.versSVG(app.tissu),
+  }, null, 2);
+}
+$('#exp-svg').addEventListener('click', () => telecharger(nomFichier() + '.svg', T.versSVG(app.tissu), 'image/svg+xml'));
+$('#exp-txt').addEventListener('click', () => telecharger(nomFichier() + '.txt', texteComplet(), 'text/plain;charset=utf-8'));
+$('#exp-json').addEventListener('click', () => telecharger(nomFichier() + '.json', versJSON(), 'application/json'));
+$('#exp-png').addEventListener('click', () => {
+  const cs = Math.max(1, Math.floor(1000 / Math.max(app.W, app.H)));
+  const cv = document.createElement('canvas'); cv.width = app.W * cs; cv.height = app.H * cs;
+  dessinerTissu(cv.getContext('2d'), 0, 0, cs, app.tissu, app.vue, app.H, 0, null);
+  cv.toBlob((b) => telecharger(`${nomFichier()}-${app.vue === 'fils' ? 'fils' : 'plat'}.png`, b));
+});
+
+function sauverGalerie() { ecrireStockage(CLE_GALERIE, galerie); chargerGalerie(); rendreBiblio(); rendreGalerie(); }
+$('#ajout-galerie').addEventListener('click', () => {
+  const num = galerie.reduce((m, g) => Math.max(m, +(g.id.split('-')[1]) || 0), 0) + 1;
+  const nom = $('#nom-motif').value.trim() || `Motif ${num}`;
+  galerie.push({
+    id: 'cree-' + num, nom, date: new Date().toISOString(),
+    largeur: app.W, hauteur: app.H,
+    grille: app.tissu.map((r) => r.map((v) => (v ? 'x' : '.')).join('')),
+    svg: T.versSVG(app.tissu),
+    recette: copie(app.etat),
+  });
+  sauverGalerie();
+  $('#nom-motif').value = '';
+  annoncer(`« ${nom} » ajouté à la galerie. Il apparaît aussi dans « Mes motifs » pour un prochain tissage.`);
+});
+
+function rendreGalerie() {
+  const box = $('#cartes'); box.innerHTML = '';
+  if (!galerie.length) {
+    box.innerHTML = '<p class="galerie-vide">Pas encore de motif créé. Tissez, puis « Ajouter à la galerie » : le motif rejoint l’alphabet et peut servir de chaîne ou de trame.</p>';
+    return;
+  }
+  for (const g of galerie) {
+    const d = document.createElement('div'); d.className = 'carte';
+    d.innerHTML = `<span class="apercu">${g.svg}</span>
+      <label class="sr" for="nom-${g.id}">Nom</label><input id="nom-${g.id}" value="${g.nom.replace(/"/g, '&quot;')}">
+      <div class="meta">${g.id} · ${g.largeur} × ${g.hauteur} fils</div>
+      <div class="act"></div>`;
+    d.querySelector('input').addEventListener('change', (ev) => { g.nom = ev.target.value.trim() || g.nom; sauverGalerie(); });
+    const act = d.querySelector('.act');
+    const bouton = (txt, label, fn) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn petit'; b.textContent = txt;
+      b.setAttribute('aria-label', `${label} « ${g.nom} »`); b.addEventListener('click', fn); act.appendChild(b);
+    };
+    bouton('Recharger', 'Recharger', () => {
+      const r = copie(g.recette);
+      if (!etatValide(r)) return annoncer('Un des motifs de sa recette n’existe plus : impossible de le recharger.');
+      changer(() => { app.etat = r; });
+      $('#nom-motif').value = g.nom;
+      annoncer(`« ${g.nom} » rechargé.`);
+    });
+    bouton('Utiliser', 'Choisir comme motif de départ', () => { app.selection = g.id; rendreBiblio(); annoncer(`« ${g.nom} » choisi : ajoutez-le à la chaîne ou à la trame.`); });
+    bouton('SVG', 'Télécharger le SVG de', () => telecharger(`${g.id}.svg`, g.svg, 'image/svg+xml'));
+    bouton('✕', 'Supprimer', () => {
+      const utilise = [...app.etat.chaine.motifs, ...app.etat.trame.motifs].includes(g.id);
+      if (!confirm(`Supprimer « ${g.nom} » de la galerie ?${utilise ? '\nIl sera aussi retiré de la chaîne ou de la trame.' : ''}`)) return;
+      galerie = galerie.filter((x) => x !== g);
+      if (utilise) changer((e) => { for (const a of [e.chaine, e.trame]) a.motifs = a.motifs.filter((id) => id !== g.id); });
+      sauverGalerie(); recalculer();
+    });
+    box.appendChild(d);
+  }
+}
+
+// =====================================================================
+//  Boutons, raccourcis, démarrage
+// =====================================================================
+$('#ajout-chaine').addEventListener('click', () => ajouter('chaine'));
+$('#ajout-trame').addEventListener('click', () => ajouter('trame'));
+$('#tisser').addEventListener('click', tisser);
+function changerVue(v) {
+  app.vue = v;
+  $('#vue-fils').setAttribute('aria-pressed', String(v === 'fils'));
+  $('#vue-plat').setAttribute('aria-pressed', String(v === 'plat'));
+  dessinerMetier(); annoncer(v === 'fils' ? 'Vue : les fils.' : 'Vue : le motif à plat.');
+}
+$('#vue-fils').addEventListener('click', () => changerVue('fils'));
+$('#vue-plat').addEventListener('click', () => changerVue('plat'));
+$('#annuler').addEventListener('click', annuler);
+$('#annuler').disabled = true;
+$('#effacer').addEventListener('click', () => { changer((e) => (e.inversions = [])); annoncer('Retouches effacées.'); });
+
+document.addEventListener('keydown', (ev) => {
+  const t = ev.target;
+  const saisie = t.closest && t.closest('input, textarea, select, [contenteditable]');
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'z' && !ev.shiftKey && !saisie) { ev.preventDefault(); annuler(); return; }
+  if (saisie || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (ev.key === 't' || ev.key === 'T') { ev.preventDefault(); tisser(); }
+  else if (ev.key === 'v' || ev.key === 'V') { ev.preventDefault(); changerVue(app.vue === 'fils' ? 'plat' : 'fils'); }
+  else if (ev.key === 'Escape' && app.anim) finTissage();
+});
+let attente = null;
+window.addEventListener('resize', () => { clearTimeout(attente); attente = setTimeout(() => { dessinerMetier(); dessinerPlan(); }, 120); });
+
+rendreBiblio();
+rendreGalerie();
+recalculer();
+</script>
+</body>
+</html>

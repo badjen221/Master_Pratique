@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Coder comme on tisse — tests et planche de contrôle</title>
+<style>
+  body { margin: 0; padding: 24px; background: #F1E6CF; color: #2B1D14; font: 14px/1.4 "Avenir Next", "Segoe UI", Arial, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 24px 0 8px; }
+  #resume { font-weight: 700; padding: 8px 12px; border-radius: 6px; display: inline-block; }
+  #resume.ok { background: #2B1D14; color: #F1E6CF; } #resume.ko { background: #a3271b; color: #fff; }
+  ul { margin: 6px 0; padding-left: 20px; } li.ko { color: #a3271b; font-weight: 700; }
+  #planche { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+  .paire { background: #fff8ea; border-radius: 6px; padding: 8px; text-align: center; }
+  .paire .duo { display: flex; gap: 6px; justify-content: center; }
+  .paire svg, .paire canvas { width: 72px; height: 72px; display: block; color: #2B1D14; }
+  .paire small { display: block; margin-top: 4px; font-size: 11px; }
+</style>
+</head>
+<body>
+<h1>Coder comme on tisse : tests automatiques</h1>
+<p id="resume">…</p>
+<ul id="liste"></ul>
+<h2>Planche de contrôle : dessin d’origine (à gauche) et grille 16 × 16 (à droite)</h2>
+<div id="planche"></div>
+
+<script src="motifs.js"></script>
+<script src="tissage.js"></script>
+<script>
+const T = window.Tissage;
+const resultats = [];
+const verifier = (nom, ok, detail) => resultats.push({ nom, ok: !!ok, detail: detail || '' });
+const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// --- conversion des 24 motifs
+const grilles = {};
+for (const m of BOGOLAN.motifs) grilles[m.id] = T.rasteriser(m.svg, { seuil: T.SEUILS_PAR_MOTIF[m.id] || T.SEUIL });
+const ids = Object.keys(grilles);
+verifier('24 motifs convertis', ids.length === 24, ids.length + ' motifs');
+const taux = ids.map((id) => { const g = grilles[id]; return [id, g.flat().reduce((a, b) => a + b, 0) / 256, g.length, g[0].length]; });
+verifier('chaque grille fait 16 × 16', taux.every((t) => t[2] === 16 && t[3] === 16));
+const vides = taux.filter((t) => t[1] === 0 || t[1] === 1).map((t) => t[0]);
+verifier('aucune grille vide ou pleine', !vides.length, vides.join(', '));
+
+// --- l'exemple du plan : dette × sajeni, « l'un sans l'autre »
+const attendu = `██████···███████
+████···█████████
+····███·········
+·····█████······
+········████····
+········████····
+······████······
+████····████████
+████····████████
+······████······
+········████····
+········████····
+·····█████······
+····███·········
+████···█████████
+██████···███████`.split('\n').map((l) => [...l].map((ch) => (ch === '█' ? 1 : 0)));
+const etatEx = T.etatVide();
+etatEx.chaine.motifs = ['dette']; etatEx.trame.motifs = ['sajeni']; etatEx.regle = 'un-sans-autre';
+const g = (id) => grilles[id] || null;
+const ex = T.composer(etatEx, g);
+verifier('exemple dette × sajeni identique au plan', egal(ex.tissu, attendu));
+const planEx = T.factoriser(ex.tissu);
+verifier('exemple : 8 lames, 7 pédales', planEx.lames === 8 && planEx.pedales === 7, planEx.lames + ' lames, ' + planEx.pedales + ' pédales');
+verifier('exemple : marchage symétrique', egal(planEx.marchage, [1,2,3,4,5,5,6,7,7,6,5,5,4,3,2,1]), planEx.marchage.join(' '));
+
+// --- les 4 règles sur des cas simples
+const plein = Array.from({ length: 16 }, () => Array(16).fill(1));
+const vide = Array.from({ length: 16 }, () => Array(16).fill(0));
+const gp = (id) => (id === 'P' ? plein : id === 'V' ? vide : null);
+const essai = (c, t, regle) => { const e = T.etatVide(); e.chaine.motifs = [c]; e.trame.motifs = [t]; e.regle = regle; return T.composer(e, gp).tissu; };
+const tout = (t, v) => t.every((r) => r.every((x) => x === v));
+verifier('rencontre : P×P plein, P×V vide', tout(essai('P','P','rencontre'),1) && tout(essai('P','V','rencontre'),0));
+verifier('union : P×V plein, V×V vide', tout(essai('P','V','union'),1) && tout(essai('V','V','union'),0));
+verifier('un-sans-autre : P×V plein, P×P vide', tout(essai('P','V','un-sans-autre'),1) && tout(essai('P','P','un-sans-autre'),0));
+const toile = essai('V','V','fond-de-toile');
+verifier('fond de toile : V×V donne la toile (damier)', toile.every((r, i) => r.every((x, j) => x === ((i + j) % 2 === 0 ? 1 : 0))));
+verifier('fond de toile : C dessus, T dessous', tout(essai('P','P','fond-de-toile'),1) && tout(essai('V','P','fond-de-toile'),0));
+const tp = T.factoriser(toile);
+verifier('la toile demande 2 lames et 2 pédales', tp.lames === 2 && tp.pedales === 2);
+
+// --- transformations
+const eT = T.etatVide(); eT.chaine.motifs = ['dette', 'sajeni']; eT.chaine.miroir = true; eT.chaine.repeter = 2; eT.trame.motifs = ['mere'];
+verifier('miroir + répéter : A B → (A B B′ A′)×2 = 128 fils', T.dimensions(eT).W === 128 && T.dimensions(eT).H === 16);
+const eD = T.etatVide(); eD.chaine.motifs = ['dette']; eD.trame.motifs = ['sajeni']; eD.regle = 'union';
+const a0 = T.composer(eD, g).tissu; eD.chaine.decaler = 3; const a3 = T.composer(eD, g).tissu;
+verifier('décaler la chaîne de 3 fils glisse le tissu', a0.every((r, i) => r.every((x, j) => x === a3[i][(j + 3) % 16])));
+
+// --- tissu aléatoire : déplier(factoriser(t)) = t
+let ok = true;
+for (let k = 0; k < 50; k++) {
+  const H = 16 * (1 + (k % 4)), W = 16 * (1 + ((k >> 2) % 4));
+  const t = Array.from({ length: H }, () => Array.from({ length: W }, () => (Math.random() < 0.5 ? 1 : 0)));
+  if (!egal(T.deplier(T.factoriser(t)), t)) ok = false;
+}
+verifier('50 tissus aléatoires : déplier(factoriser(t)) = t', ok);
+
+// --- compression des suites
+ok = true;
+for (let k = 0; k < 200; k++) {
+  const p = 1 + (k % 5), rep = 1 + (k % 4);
+  const unite = Array.from({ length: p }, () => 1 + Math.floor(Math.random() * 3));
+  const s = [].concat(...Array(rep).fill(unite));
+  if (!egal(T.decompresser(T.compresser(s)), s)) { ok = false; break; }
+}
+verifier('compresser / décompresser : aller-retour', ok);
+verifier('« [1 2 3 4]x2 1x3 » se lit 1 2 3 4 1 2 3 4 1 1 1', egal(T.decompresser('[1 2 3 4]x2 1x3'), [1,2,3,4,1,2,3,4,1,1,1]));
+
+// --- notation texte : aller-retour sur des états aléatoires
+const connus = (id) => id in grilles;
+ok = true; let detail = '';
+for (let k = 0; k < 40; k++) {
+  const e = T.etatVide();
+  const pioche = () => ids[Math.floor(Math.random() * ids.length)];
+  e.chaine.motifs = Array.from({ length: 1 + (k % 2) }, pioche);
+  e.trame.motifs = Array.from({ length: 1 + ((k >> 1) % 2) }, pioche);
+  e.chaine.repeter = 1 + (k % 2); e.trame.decaler = (k % 17) - 8; e.chaine.miroir = k % 3 === 0;
+  e.regle = Object.keys(T.REGLES)[k % 4];
+  e.inversions = [[k % 16, (k * 7) % 16], [3, 5]];
+  const res = T.composer(e, g);
+  const plan = T.factoriser(res.tissu);
+  const texte = T.versTexte(e, plan, res.W, res.H);
+  const lu = T.depuisTexte(texte, connus);
+  const triee = (x) => x.inversions.slice().sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  if (lu.erreurs.length || !egal({ ...lu.etat, inversions: triee(lu.etat) }, { ...e, inversions: triee(e) }) || !egal(T.deplier(lu.plan), res.tissu)) {
+    ok = false; detail = JSON.stringify(lu.erreurs) + '\n' + texte; break;
+  }
+}
+verifier('40 états aléatoires : depuisTexte(versTexte(état)) = état, et le plan redonne le tissu', ok, detail);
+const mauvais = T.depuisTexte('## recette\nchaine : inconnu | repeter 9\ntrame : dette\nregle : n-importe\n## plan\nenfilage : 1 [2\n', connus);
+verifier('les erreurs sont signalées avec leur ligne', mauvais.erreurs.length >= 4 && mauvais.erreurs.every((x) => x.ligne > 0), mauvais.erreurs.map((x) => x.ligne + ': ' + x.message).join(' · '));
+
+// --- export SVG
+const svg = T.versSVG(ex.tissu);
+const docSvg = new DOMParser().parseFromString(svg, 'image/svg+xml');
+verifier('le SVG exporté se lit sans erreur', !docSvg.querySelector('parsererror'));
+verifier('le SVG exporté a un viewBox 0 0 100 100', docSvg.documentElement.getAttribute('viewBox') === '0 0 100 100');
+verifier('le SVG exporté, reconverti, redonne le tissu', egal(T.rasteriser(svg, { seuil: 0.5 }), ex.tissu));
+const tissuLarge = T.composer(eT, g).tissu;
+verifier('SVG d’un tissu 128 × 16 : reconverti en 128 × 16, identique', egal(T.rasteriser(svg, { seuil: 0.5 }), ex.tissu) && (function () {
+  const s = T.versSVG(tissuLarge); const H = 16, W = 128;
+  // échantillonnage au centre de chaque case, à 8 points par fil
+  const cv = document.createElement('canvas'); cv.width = W * 8; cv.height = H * 8;
+  const ctx = cv.getContext('2d'); ctx.scale(cv.width / 100, cv.height / 100);
+  const d = new DOMParser().parseFromString(s, 'image/svg+xml').querySelector('path').getAttribute('d');
+  ctx.fill(new Path2D(d));
+  const px = ctx.getImageData(0, 0, cv.width, cv.height).data;
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++)
+    if ((px[((r * 8 + 4) * cv.width + c * 8 + 4) * 4 + 3] > 127 ? 1 : 0) !== tissuLarge[r][c]) return false;
+  return true;
+})());
+
+// --- affichage
+const echecs = resultats.filter((r) => !r.ok);
+const resume = document.getElementById('resume');
+resume.textContent = echecs.length ? `ÉCHEC : ${echecs.length} test(s) sur ${resultats.length}` : `OK : ${resultats.length} tests réussis`;
+resume.className = echecs.length ? 'ko' : 'ok';
+document.getElementById('liste').innerHTML = resultats.map((r) =>
+  `<li class="${r.ok ? 'ok' : 'ko'}">${r.ok ? '✓' : '✗'} ${r.nom}${r.detail ? ' — <code>' + r.detail.replace(/</g, '&lt;').slice(0, 2000) + '</code>' : ''}</li>`).join('');
+
+// --- planche de contrôle
+const planche = document.getElementById('planche');
+for (const m of BOGOLAN.motifs) {
+  const d = document.createElement('div'); d.className = 'paire';
+  const cv = document.createElement('canvas'); cv.width = cv.height = 160;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#F1E6CF'; ctx.fillRect(0, 0, 160, 160); ctx.fillStyle = '#2B1D14';
+  grilles[m.id].forEach((rang, r) => rang.forEach((v, c) => v && ctx.fillRect(c * 10, r * 10, 10, 10)));
+  const pct = Math.round(taux.find((t) => t[0] === m.id)[1] * 100);
+  d.innerHTML = `<div class="duo">${m.svg}</div><small>${m.id} · ${pct} %</small>`;
+  d.querySelector('.duo').appendChild(cv);
+  planche.appendChild(d);
+}
+document.body.dataset.fini = '1';
+</script>
+</body>
+</html>
