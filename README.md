@@ -3,13 +3,15 @@
 Travail pratique de Master Media Design, HEAD – Genève.
 Ce dépôt rassemble les prototypes successifs du projet.
 
+**Voir les prototypes en ligne : https://badjen221.github.io/Master_Pratique/**
+
 ## Sommaire
 
-| Dossier | Date | Contenu |
-|---|---|---|
-| [`01_Prototype_December_2026/Proto_alphabet_motifs`](01_Prototype_December_2026/Proto_alphabet_motifs) | décembre 2026 | Alphabet de motifs bogolan |
-| [`01_Prototype_December_2026/Proto_raconter_motifs`](01_Prototype_December_2026/Proto_raconter_motifs) | décembre 2026 | Raconter avec les motifs (borne) |
-| [`01_Prototype_December_2026/Proto_coder_tisser`](01_Prototype_December_2026/Proto_coder_tisser) | décembre 2026 | Coder comme on tisse |
+| Dossier | Date | Contenu | En ligne |
+|---|---|---|---|
+| [`01_Prototype_December_2026/Proto_alphabet_motifs`](01_Prototype_December_2026/Proto_alphabet_motifs) | décembre 2026 | Alphabet de motifs bogolan | [ouvrir](https://badjen221.github.io/Master_Pratique/01_Prototype_December_2026/Proto_alphabet_motifs/) |
+| [`01_Prototype_December_2026/Proto_raconter_motifs`](01_Prototype_December_2026/Proto_raconter_motifs) | décembre 2026 | Raconter avec les motifs (borne) | [ouvrir](https://badjen221.github.io/Master_Pratique/01_Prototype_December_2026/Proto_raconter_motifs/) |
+| [`01_Prototype_December_2026/Proto_coder_tisser`](01_Prototype_December_2026/Proto_coder_tisser) | décembre 2026 | Coder comme on tisse | [ouvrir](https://badjen221.github.io/Master_Pratique/01_Prototype_December_2026/Proto_coder_tisser/) |
 
 ---
 
