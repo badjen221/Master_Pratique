@@ -39,7 +39,7 @@ possible ; sinon, une police système la remplace).
 | Marge / étirer | règlent la place du motif dans sa case |
 | ↑ ↓ | motif précédent / suivant |
 | ⌘Z / ⇧⌘Z | annuler / rétablir |
-| **Exemple** | compose un A avec les motifs |
+| **Exemple** | compose un A avec les motifs, dont certains à 45° (épaules et croisements) |
 | **Exporter PNG** | télécharge la lettre en 1500 × 2100 px, sur fond noir ou transparent |
 
 La lettre en cours est sauvegardée automatiquement dans le navigateur.
