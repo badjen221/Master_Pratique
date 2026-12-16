@@ -8,6 +8,8 @@ Ce dépôt rassemble les prototypes successifs du projet.
 | Dossier | Date | Contenu |
 |---|---|---|
 | [`01_Prototype_December_2026/Proto_alphabet_motifs`](01_Prototype_December_2026/Proto_alphabet_motifs) | décembre 2026 | Alphabet de motifs bogolan |
+| [`01_Prototype_December_2026/Proto_metier_a_tisser`](01_Prototype_December_2026/Proto_metier_a_tisser) | décembre 2026 | Raconter avec les motifs (borne) |
+| [`01_Prototype_December_2026/Proto_coder_tisser`](01_Prototype_December_2026/Proto_coder_tisser) | décembre 2026 | Coder comme on tisse |
 
 ---
 
@@ -89,3 +91,118 @@ Proto_alphabet_motifs/
 
 Cette étape est nécessaire parce qu'un navigateur ne peut pas lire
 `motifs.json` directement quand la page est ouverte par un double-clic.
+
+---
+
+## 02 — Raconter avec les motifs
+
+Une borne pour composer une petite histoire avec les motifs du bogolan.
+
+**Le principe : le motif est un mot.** L'histoire se construit en trois
+moments : début, milieu, fin. À chaque moment, on fait défiler les motifs,
+rangés par familles de sens (courage, famille, nature, chemin, chance,
+épreuves), et on en choisit deux. Chaque motif apporte une phrase, et le
+prototype les relie en un récit.
+
+### Ouvrir le prototype
+
+Double-cliquer sur `index.html`.
+
+### Utilisation
+
+La borne se commande avec quatre boutons, à l'écran ou au clavier :
+
+| Bouton | Touches | Effet |
+|---|---|---|
+| ◀ | `1` ou ← | motif précédent |
+| ▶ | `2` ou → | motif suivant |
+| ● | `3`, Entrée ou Espace | choisir, continuer |
+| ↺ | `4` ou Retour arrière | revenir (appui long : recommencer) |
+
+À la fin, l'histoire devient une carte. On choisit sa mise en page (bande,
+triptyque ou médaillon), on peut l'écouter lue à voix haute, l'enregistrer en
+image ou l'imprimer.
+
+### Fichiers
+
+```
+Proto_metier_a_tisser/
+├── index.html              le prototype (HTML, CSS, JS)
+├── histoire.js             le récit : familles, phrases, moments de l'histoire
+├── motifs.json, motifs/,   copie des motifs du prototype 01
+│   motifs.js
+└── generer-motifs-js.py    recrée motifs.js (voir le prototype 01)
+```
+
+Pour changer une phrase, il suffit de modifier `histoire.js`. Les noms,
+traductions et sens des motifs restent dans `motifs.json`.
+
+---
+
+## 03 — Coder comme on tisse
+
+Un outil pour créer un nouveau motif fil par fil, à partir des motifs du
+prototype 01.
+
+**Le principe : le tissage est déjà un code.** Un tissu est une grille de
+croisements : à chaque case, soit le fil de chaîne (vertical) passe dessus,
+soit le fil de trame (horizontal). Les tisserands l'écrivent avec une
+notation qu'on lit et qu'on écrit, le plan de tissage. Le prototype rend ce
+code visible et modifiable. Référence : Block Draft Drafter.
+
+### Ouvrir le prototype
+
+Double-cliquer sur `index.html`.
+
+### Utilisation
+
+1. **Choisir les motifs.** Un ou plusieurs motifs pour la chaîne, un ou
+   plusieurs pour la trame. Chaque motif est converti en une grille de
+   16 × 16 fils. On peut les répéter, les décaler ou les mettre en miroir.
+2. **Choisir une règle de croisement.** La chaîne passe dessus :
+   - **Rencontre** : là où les deux motifs se recouvrent ;
+   - **Union** : là où l'un des deux est présent ;
+   - **L'un sans l'autre** : là où un seul des deux est présent ;
+   - **Sur fond de toile** : sur le motif de chaîne ; ailleurs, la toile
+     (un fil dessus, un fil dessous) ressort.
+3. **Retravailler fil par fil.** Un clic sur le tissu inverse une case.
+4. **Lire le code.** À côté du tissu, le plan de tissage (enfilage, armure,
+   marchage et tissu) et sa notation en texte. Modifier le texte modifie le
+   tissu, et inversement.
+
+| Action | Effet |
+|---|---|
+| Clic (ou glisser) sur le tissu | fait passer le fil dessus ou dessous |
+| Flèches, puis Espace | même chose au clavier |
+| Clic dans le plan de tissage | change l'enfilage, l'armure ou le marchage |
+| **Tisser** (ou `T`) | rejoue la construction, un fil de trame après l'autre |
+| **Fils / À plat** (ou `V`) | voir les fils, ou le motif à plat |
+| ⌘Z / Ctrl Z | annuler |
+
+Le prototype indique combien de lames demande le motif. Un métier à bogolan
+n'en a que deux : il ne tisse que la toile, et le motif vient ensuite, peint
+à la boue.
+
+### Exporter
+
+- le motif en SVG 100 × 100, au même format que les motifs du prototype 01 ;
+- le motif en PNG ;
+- la notation en `.txt` ou en `.json` ;
+- **Ajouter à la galerie** : le motif rejoint « Motifs créés » (sauvegardés
+  dans le navigateur) et peut servir de départ pour un nouveau tissage.
+
+### Fichiers
+
+```
+Proto_coder_tisser/
+├── index.html              le prototype (HTML, CSS, JS)
+├── tissage.js              le moteur : conversion en fils, règles, plan, notation
+├── test.html               tests automatiques et planche de contrôle des conversions
+├── motifs.json, motifs/,   copie des motifs du prototype 01
+│   motifs.js
+└── generer-motifs-js.py    recrée motifs.js (voir le prototype 01)
+```
+
+`test.html` montre chaque motif à côté de sa version en fils, pour vérifier
+qu'il reste reconnaissable. Si un motif rend mal, son seuil de conversion se
+règle dans `tissage.js` (`SEUILS_PAR_MOTIF`).
