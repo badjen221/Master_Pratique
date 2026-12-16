@@ -108,7 +108,7 @@
     grid-template-rows: repeat(7, var(--cell));
     border: 1px solid var(--line);
   }
-  .cell { position: relative; cursor: pointer; box-shadow: inset 0 0 0 .5px var(--line); }
+  .cell { position: relative; overflow: hidden; cursor: pointer; box-shadow: inset 0 0 0 .5px var(--line); }
   .cell .tile { position: absolute; inset: 0; transition: transform .22s cubic-bezier(.3,.7,.3,1); }
   .cell .tile svg { display: block; width: 100%; height: 100%; }
   .cell:hover::after {
@@ -237,11 +237,9 @@ const EXEMPLE_A = [
    ===================================================================== */
 const COLS = 5, ROWS = 7;
 
-/* Rotation : chaque clic tourne de 45°. En position diagonale (45°, 135°…),
-   le motif est réduit pour tenir entier en losange dans la case :
-   il touche alors les 4 bords en leur milieu. */
+/* Rotation : chaque clic tourne de 45°. En diagonale (45°, 135°…),
+   le motif garde sa taille : la case coupe les coins qui dépassent. */
 const PAS_ROTATION = 45;
-const echelle = rot => (((rot % 90) + 90) % 90 === 0 ? 1 : Math.SQRT1_2);
 const EXPORT_CELL = 300;                          // px par case à l'export → 1500 × 2100
 const grid = new Array(COLS * ROWS).fill(null);   // { id, rot, color } ou null
 let activeId = MODULES[0] && MODULES[0].id;
@@ -427,7 +425,7 @@ function renderCell(i, animate = false) {
     c.dataset.id = s.id;
     if (animate) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
   }
-  c.firstChild.style.transform = `rotate(${s.rot}deg) scale(${echelle(s.rot)})`;
+  c.firstChild.style.transform = `rotate(${s.rot}deg)`;
   c.firstChild.style.color = hex(s.color);
 }
 function setCell(i, value, animate = true) {
@@ -560,9 +558,9 @@ async function exportPNG() {
     if (!cache[key]) cache[key] = await svgToImage(svgCadre(s.id), S, hex(s.color));
     const x = (i % COLS) * S, y = Math.floor(i / COLS) * S;
     ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, S, S); ctx.clip();   // la case coupe ce qui dépasse
     ctx.translate(x + S / 2, y + S / 2);
     ctx.rotate(((s.rot % 360) * Math.PI) / 180);
-    ctx.scale(echelle(s.rot), echelle(s.rot));
     ctx.drawImage(cache[key], -S / 2, -S / 2, S, S);
     ctx.restore();
   }

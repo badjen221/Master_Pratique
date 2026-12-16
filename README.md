@@ -33,7 +33,7 @@ possible ; sinon, une police système la remplace).
 |---|---|
 | Clic sur un motif à gauche | le sélectionne et affiche son nom, sa traduction et son ou ses sens |
 | Clic sur une case | pose le motif |
-| Nouveau clic sur la même case | le fait tourner de 45° (en diagonale, le motif est réduit en losange pour tenir dans la case) |
+| Nouveau clic sur la même case | le fait tourner de 45° (en diagonale, le motif garde sa taille et la case coupe ce qui dépasse) |
 | Clic droit | efface la case |
 | Pastilles de couleur | changent la couleur du trait |
 | Marge / étirer | règlent la place du motif dans sa case |
