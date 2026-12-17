@@ -40,11 +40,12 @@ possible ; sinon, une police système la remplace).
 | Nouveau clic sur la même case | le fait tourner de 45° (en diagonale, le motif garde sa taille et la case coupe ce qui dépasse) |
 | Clic droit | efface la case |
 | Pastilles de couleur | changent la couleur du trait |
-| Marge / étirer | règlent la place du motif dans sa case |
+| Pastilles de fond | donnent une couleur de fond à la case posée (« aucun » = pas de fond) ; double-clic sur une pastille pour en changer la teinte, ce qui recolore toutes les cases qui l'utilisent |
+| Marge / étirer | règlent la place du motif dans sa case ; le fond de couleur rétrécit avec la marge |
 | ↑ ↓ | motif précédent / suivant |
 | ⌘Z / ⇧⌘Z | annuler / rétablir |
 | **Exemple** | compose un A avec les motifs, dont certains à 45° (épaules et croisements) |
-| **Exporter PNG** | télécharge la lettre en 1500 × 2100 px, sur fond noir ou transparent |
+| **Exporter PNG** | télécharge la lettre en 1500 × 2100 px, sur fond noir ou transparent (les cases gardent leur couleur de fond) |
 
 La lettre en cours est sauvegardée automatiquement dans le navigateur.
 

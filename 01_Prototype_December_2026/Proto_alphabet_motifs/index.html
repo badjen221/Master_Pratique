@@ -57,6 +57,13 @@
     outline: 1px solid #333; outline-offset: 2px;
   }
   .swatch.active { outline: 2px solid var(--accent); }
+  .swatch.aucun { background: linear-gradient(135deg, transparent 45%, #8a8a8a 45%, #8a8a8a 55%, transparent 55%), #111 !important; }
+  .fonds-head { display: flex; align-items: baseline; justify-content: space-between; margin-top: 16px; }
+  .fonds-head .label { margin-bottom: 12px; }
+  .lien { background: none; border: 0; padding: 0; font: inherit; font-size: 11px; color: var(--muted); cursor: pointer; text-decoration: underline; }
+  .lien:hover { color: var(--accent); }
+  .astuce { font-size: 11px; color: var(--muted); margin: 8px 0 0; }
+  #picker-fond { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; border: 0; padding: 0; }
   .modules {
     flex: 1; overflow-y: auto; padding: 16px 14px 24px;
     display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; align-content: start;
@@ -109,6 +116,8 @@
     border: 1px solid var(--line);
   }
   .cell { position: relative; overflow: hidden; cursor: pointer; box-shadow: inset 0 0 0 .5px var(--line); }
+  /* fond de la case : carré en retrait de la marge, il suit le réglage « Marge dans la case » */
+  .cell::before { content: ''; position: absolute; inset: var(--marge, 0%); background: var(--bg, transparent); }
   .cell .tile { position: absolute; inset: 0; transition: transform .22s cubic-bezier(.3,.7,.3,1); }
   .cell .tile svg { display: block; width: 100%; height: 100%; }
   .cell:hover::after {
@@ -156,6 +165,13 @@
   <div class="side-head">
     <p class="label">Couleur du trait</p>
     <div class="swatches" id="swatches"></div>
+    <div class="fonds-head">
+      <p class="label">Couleur de fond</p>
+      <button class="lien" id="btn-reset-fonds" title="Remettre les couleurs de fond d'origine">réinitialiser</button>
+    </div>
+    <div class="swatches" id="fonds"></div>
+    <p class="astuce">double-clic sur une pastille pour changer sa couleur</p>
+    <input type="color" id="picker-fond" tabindex="-1" aria-hidden="true">
     <div class="reglage">
       <p class="label">Marge dans la case</p>
       <div class="row">
@@ -208,6 +224,21 @@ const PALETTE = {
 };
 const COULEUR_PAR_DEFAUT = 'creme';
 
+/* COULEURS DE FOND — une par case. « aucun » = pas de fond.
+   Les teintes sont modifiables dans l'interface (double-clic sur une pastille) ;
+   chaque case garde le NOM de la pastille : changer une teinte recolore
+   toutes les cases qui l'utilisent. */
+const FONDS_DEFAUT = {
+  aucun:  null,
+  noir:   '#000000',
+  creme:  '#F3E3C3',
+  jaune:  '#F2B705',
+  orange: '#E0701B',
+  rouge:  '#C2321F',
+  marron: '#8B5A2B',
+};
+const FOND_PAR_DEFAUT = 'aucun';
+
 /* Libellés des sources affichés dans le panneau. */
 const LIBELLES_SOURCES = { musee: 'panneau de musée', web: 'source web' };
 
@@ -219,7 +250,7 @@ const MODULES = DATA.motifs;
 
 /* =====================================================================
    3. EXEMPLE — la lettre A (5 colonnes × 7 lignes)
-   Chaque case : [idDuMotif, rotation en degrés, couleur] ou null (vide).
+   Chaque case : [idDuMotif, rotation en degrés, couleur, fond (facultatif)] ou null (vide).
    Rotation dans le sens des aiguilles d'une montre, par pas de 45°.
    ===================================================================== */
 const EXEMPLE_A = [
@@ -241,9 +272,11 @@ const COLS = 5, ROWS = 7;
    le motif garde sa taille : la case coupe les coins qui dépassent. */
 const PAS_ROTATION = 45;
 const EXPORT_CELL = 300;                          // px par case à l'export → 1500 × 2100
-const grid = new Array(COLS * ROWS).fill(null);   // { id, rot, color } ou null
+const grid = new Array(COLS * ROWS).fill(null);   // { id, rot, color, bg } ou null
 let activeId = MODULES[0] && MODULES[0].id;
 let activeColor = COULEUR_PAR_DEFAUT;
+let activeBg = FOND_PAR_DEFAUT;
+const fonds = { ...FONDS_DEFAUT };                // teintes actuelles (modifiables)
 
 const $modules = document.getElementById('modules');
 const $grid = document.getElementById('grid');
@@ -325,6 +358,7 @@ function setCadrage(marge, etirer, save = true) {
   document.getElementById('rng-marge').value = cadrage.marge;
   document.getElementById('val-marge').textContent = cadrage.marge + ' %';
   document.getElementById('chk-etirer').checked = cadrage.etirer;
+  $grid.style.setProperty('--marge', cadrage.marge + '%');   // le fond des cases suit la marge
   for (let i = 0; i < grid.length; i++) { $grid.children[i].dataset.id = ''; renderCell(i); }
   if (save) scheduleSave();
 }
@@ -341,8 +375,51 @@ function renderSwatches() {
 }
 function selectColor(name) {
   activeColor = name;
-  document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.name === name));
+  document.querySelectorAll('#swatches .swatch').forEach(s => s.classList.toggle('active', s.dataset.name === name));
   scheduleSave();
+}
+
+/* --- Couleurs de fond --- */
+const fondHex = name => (name in fonds ? fonds[name] : null);
+function renderFonds() {
+  const $f = document.getElementById('fonds');
+  $f.innerHTML = '';
+  Object.keys(FONDS_DEFAUT).forEach(name => {
+    const b = el('button', 'swatch' + (name === 'aucun' ? ' aucun' : '') + (name === activeBg ? ' active' : ''));
+    b.dataset.name = name;
+    if (name === 'aucun') b.title = 'aucun fond';
+    else { b.style.background = fonds[name]; b.title = `${name} — double-clic pour changer la couleur`; }
+    b.onclick = () => selectBg(name);
+    if (name !== 'aucun') b.ondblclick = () => editerFond(name, b);
+    $f.appendChild(b);
+  });
+}
+function selectBg(name) {
+  activeBg = name;
+  document.querySelectorAll('#fonds .swatch').forEach(s => s.classList.toggle('active', s.dataset.name === name));
+  scheduleSave();
+}
+function setFond(name, value) {
+  fonds[name] = value;
+  const b = document.querySelector(`#fonds .swatch[data-name="${name}"]`);
+  if (b) b.style.background = value;
+  grid.forEach((s, i) => { if (s && s.bg === name) renderCell(i); });
+  scheduleSave();
+}
+/* Double-clic : ouvre le sélecteur de couleur du système sur la pastille. */
+const $picker = document.getElementById('picker-fond');
+let fondEdite = null;
+function editerFond(name, bouton) {
+  fondEdite = name;
+  selectBg(name);
+  const r = bouton.getBoundingClientRect();
+  $picker.style.left = r.left + 'px'; $picker.style.top = r.bottom + 'px';
+  $picker.value = fonds[name].toLowerCase();
+  $picker.click();
+}
+$picker.addEventListener('input', () => { if (fondEdite) setFond(fondEdite, $picker.value); });
+function resetFonds() {
+  Object.keys(FONDS_DEFAUT).forEach(n => { if (n !== 'aucun') setFond(n, FONDS_DEFAUT[n]); });
 }
 
 /* Vignettes : motif recadré, proportions gardées, petite marge. */
@@ -419,7 +496,8 @@ function buildGrid() {
 function renderCell(i, animate = false) {
   const c = $grid.children[i];
   const s = grid[i];
-  if (!s) { c.innerHTML = ''; c.dataset.id = ''; return; }
+  if (!s) { c.innerHTML = ''; c.dataset.id = ''; c.style.removeProperty('--bg'); return; }
+  c.style.setProperty('--bg', fondHex(s.bg) || 'transparent');   // fond sur la case : il reste carré quand le motif tourne
   if (c.dataset.id !== s.id) {
     c.innerHTML = `<div class="tile">${svgCadre(s.id)}</div>`;
     c.dataset.id = s.id;
@@ -444,8 +522,8 @@ function scheduleSave() {
 function saveNow() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      grid: grid.map(s => s && { id: s.id, rot: ((s.rot % 360) + 360) % 360, color: s.color }),
-      activeId, activeColor, cadrage,
+      grid: grid.map(s => s && { id: s.id, rot: ((s.rot % 360) + 360) % 360, color: s.color, bg: s.bg }),
+      activeId, activeColor, activeBg, fonds, cadrage,
     }));
   } catch (e) { /* stockage indisponible : on continue sans sauvegarde */ }
 }
@@ -453,11 +531,20 @@ function loadSaved() {
   try {
     const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (!data || !Array.isArray(data.grid)) return;
+    if (data.fonds) Object.keys(FONDS_DEFAUT).forEach(n => {
+      if (n !== 'aucun' && /^#[0-9a-f]{6}$/i.test(data.fonds[n] || '')) fonds[n] = data.fonds[n];
+    });
+    renderFonds();
     data.grid.slice(0, grid.length).forEach((s, i) => {
-      // ignore les motifs qui n'existent plus
-      if (s && moduleById(s.id)) setCell(i, { id: s.id, rot: s.rot || 0, color: PALETTE[s.color] ? s.color : COULEUR_PAR_DEFAUT }, false);
+      // ignore les motifs qui n'existent plus ; anciennes sauvegardes sans fond → « aucun »
+      if (s && moduleById(s.id)) setCell(i, {
+        id: s.id, rot: s.rot || 0,
+        color: PALETTE[s.color] ? s.color : COULEUR_PAR_DEFAUT,
+        bg: s.bg in FONDS_DEFAUT ? s.bg : FOND_PAR_DEFAUT,
+      }, false);
     });
     if (PALETTE[data.activeColor]) selectColor(data.activeColor);
+    if (data.activeBg in FONDS_DEFAUT) selectBg(data.activeBg);
     if (data.cadrage) setCadrage(data.cadrage.marge, data.cadrage.etirer, false);
     if (moduleById(data.activeId)) selectModule(data.activeId, true);
   } catch (e) { /* sauvegarde illisible : on démarre vide */ }
@@ -505,9 +592,10 @@ function onClick(i) {
   if (!activeId) return;
   const s = grid[i];
   saveHistory();
-  if (s && s.id === activeId && s.color === activeColor) setCell(i, { ...s, rot: s.rot + PAS_ROTATION }); // tourner
-  else if (s && s.id === activeId) setCell(i, { ...s, color: activeColor });                    // recolorer
-  else setCell(i, { id: activeId, rot: 0, color: activeColor });                                 // poser / remplacer
+  if (s && s.id === activeId && s.color === activeColor && s.bg === activeBg)
+    setCell(i, { ...s, rot: s.rot + PAS_ROTATION });                                   // tourner
+  else if (s && s.id === activeId) setCell(i, { ...s, color: activeColor, bg: activeBg }); // recolorer (trait + fond)
+  else setCell(i, { id: activeId, rot: 0, color: activeColor, bg: activeBg });         // poser / remplacer
 }
 function clearGrid() { for (let i = 0; i < grid.length; i++) setCell(i, null); }
 function clearAll() {
@@ -521,7 +609,7 @@ function loadExample() {
   EXEMPLE_A.forEach((row, r) => row.forEach((v, c) => {
     const i = r * COLS + c;
     if (!v || !moduleById(v[0])) return;
-    grid[i] = { id: v[0], rot: v[1], color: v[2] || COULEUR_PAR_DEFAUT };
+    grid[i] = { id: v[0], rot: v[1], color: v[2] || COULEUR_PAR_DEFAUT, bg: v[3] || FOND_PAR_DEFAUT };
     const t = { run: () => renderCell(i, true) };
     t.id = setTimeout(() => { pendingTimers = pendingTimers.filter(x => x !== t); t.run(); }, i * 18);
     pendingTimers.push(t);
@@ -557,6 +645,10 @@ async function exportPNG() {
     const key = s.id + '|' + s.color;
     if (!cache[key]) cache[key] = await svgToImage(svgCadre(s.id), S, hex(s.color));
     const x = (i % COLS) * S, y = Math.floor(i / COLS) * S;
+    if (fondHex(s.bg)) {                                   // fond de la case, en retrait de la marge
+      const m = S * cadrage.marge / 100;
+      ctx.fillStyle = fondHex(s.bg); ctx.fillRect(x + m, y + m, S - 2 * m, S - 2 * m);
+    }
     ctx.save();
     ctx.beginPath(); ctx.rect(x, y, S, S); ctx.clip();   // la case coupe ce qui dépasse
     ctx.translate(x + S / 2, y + S / 2);
@@ -580,6 +672,7 @@ if (!MODULES.length) {
 } else {
   mesurerMotifs();
   renderSwatches();
+  renderFonds();
   renderModules();
   buildGrid();
   renderInfo();
@@ -593,6 +686,7 @@ document.getElementById('btn-undo').onclick = undo;
 document.getElementById('btn-redo').onclick = redo;
 document.getElementById('btn-clear').onclick = clearAll;
 document.getElementById('btn-export').onclick = exportPNG;
+document.getElementById('btn-reset-fonds').onclick = resetFonds;
 document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey;
   if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
